@@ -832,6 +832,7 @@
   .nv-b.verde { background:#15803D; color:#fff; }
   .nv-b.wa { background:#25D366; color:#fff; }
   .nv-b.blanco { background:#fff; color:#0F172A; border:1px solid #CBD5E1; font-weight:700; }
+  .nv-b-txt { display:flex; align-items:center; justify-content:center; min-height:44px; color:#B91C1C; font-size:15px; font-weight:700; text-decoration:none; }
 </style>
 </head>
 <body>
@@ -4120,7 +4121,10 @@
         (x.sinMonto ? '<span>sin monto</span>' : clp(x.mensual) + '<span> /mes</span>') + '</b></div>' +
         '<div class="nv-tar-d">📍 <b>' + escapeHtml(x.lugar || 'Sin dirección') + '</b> · ' + nvBanos(x.banos) +
         (x.fin ? ' · ' + (rev ? 'terminó el ' : 'termina el ') + nvFecha(x.fin) : '') + (x.propio ? ' · Cliente propio' : '') + '</div>' +
-        '<div class="nv-tar-acc' + (tel || rev ? '' : ' uno') + '">' + acc + '</div></div>';
+        '<div class="nv-tar-acc' + (tel || rev ? '' : ' uno') + '">' + acc + '</div>' +
+        // (30-nov-2026, Alejandro: «si quiero sacar algún vigente porque canceló antes») la misma hoja de «Se retiró»
+        // de la oficina: pide el día y deja de contar en los vigentes, en los baños en terreno y en las limpiezas
+        (rev ? '' : '<a class="nv-b-txt" href="' + ir('retirado', x.id) + '">Canceló antes, se retiró el baño</a>') + '</div>';
     };
     var ver = (NV.menVer === 'rev' && m.rev.n) ? 'rev' : 'act';
     // «¿ese mensual es el del primer mes o desde el segundo?» (Alejandro): es lo de cada mes SIN el flete. El primer mes
