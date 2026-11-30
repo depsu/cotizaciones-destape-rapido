@@ -202,11 +202,13 @@ Helpers en JS: `entregadoDe(id)`, `cobradoDe(id)`, `estadoDe(id)`. La comisión 
   del portero (`SUPA.url = /<clave>/supa`) se pide `POST /<clave>/api/geo` por cada entrega, de a una (el mismo punto
   del mapa de la oficina: GPS al entregar, pin del cliente, `postventa_geo` u OpenStreetMap); en GitHub, el exacto de
   la ficha (`coordenadas` o `maps_url` con `?q=lat,lng` / `!3d…!4d…`, nunca el `@` de la pantalla) o el centro de la
-  comuna. Leaflet 1.9.4 de cdnjs con SRI, se carga solo al abrir; sin señal la lista funciona igual. Prueba sin
+  comuna. Leaflet 1.9.4 de cdnjs con SRI, se carga solo al abrir; sin señal la lista funciona igual. Al abrir, el mapa y la lista esperan los
+  puntos del portero (de a 3 pedidos, máximo 5 s) y se dibujan una sola vez: antes saltaban de a uno (Alejandro, 30-nov). Prueba sin
   navegador: `tests/probar-mapa-dia.cjs`.
 - **Más simple arriba (30-nov-2026, pedido de Alejandro: «siento que son muchas cosas»)**: el **Reparto de hoy**
   (las dos páginas) es una lista de la ruta, una fila por parada con su número, comuna, cliente y baños, y toda la fila
-  abre Maps (varias direcciones en la misma comuna, la ruta con todas). Todo entregado = una sola línea. En la **vista
+  abre Maps (varias direcciones en la misma comuna, la ruta con todas). Lo entregado queda tachado en su lugar, también
+  cuando ya está todo (con «¡Todo lo de hoy entregado!» abajo), porque así le gusta a Alejandro. En la **vista
   nueva** la cabecera queda en 5 líneas (título con la píldora de publicidad, «Hoy N de M · N pendientes», período y
   hora, la cifra cobrada que abre el Mes, la barra y una línea con por cobrar y perdidos), las pestañas
   Entregas/Comisión/Mes son un selector liviano sin dibujos y «Ver completadas» es un enlace. Los elementos con id

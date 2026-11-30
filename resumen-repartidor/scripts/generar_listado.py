@@ -991,7 +991,8 @@ ESTILOS_EXTRA = """
   /* Entregada: se tacha EN SU LUGAR (no se manda abajo), para mantener el orden */
   .reco-stop.hecho { color:#94A3B8; }
   .reco-stop.hecho .reco-num { background:#DCFCE7; color:#15803D; }
-  .reco-stop.hecho b { text-decoration:line-through; text-decoration-color:#16A34A; font-weight:600; }
+  .reco-stop.hecho b, .reco-stop.hecho .reco-cli { text-decoration:line-through; text-decoration-color:#16A34A; text-decoration-thickness:2px; }
+  .reco-stop.hecho b { font-weight:600; }
   .reco-stop.hecho .reco-cli, .reco-stop.hecho .reco-n { color:#94A3B8; }
   .reco-grupo.juntos { margin:6px -8px; padding:8px 8px 10px; border-radius:12px; background:#F0FDF4; }
   .reco-junta + .reco-stop { border-top:0; }
@@ -1003,8 +1004,7 @@ ESTILOS_EXTRA = """
   .reco-maps { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:10px; min-height:48px; padding:10px 16px;
     background:var(--azul); color:#fff; font-weight:800; font-size:15px; border-radius:12px; text-decoration:none; }
   .reco-maps:active { filter:brightness(.95); }
-  .reco-listo { font-size:15px; font-weight:800; color:#166534; }
-  .reco-listo span { font-weight:600; color:#475569; }
+  .reco-listo { margin-top:8px; font-size:15px; font-weight:800; color:#166534; }
   /* Botón "Ver completadas / Volver": al estar en modo, queda fijo abajo y te sigue */
   .ver-anteriores.modo-activo { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
     width:calc(100% - 24px); max-width:536px; z-index:30; background:var(--azul); color:#fff;
@@ -1393,6 +1393,8 @@ ESTILOS_EXTRA = """
   .md-cuerpo { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
   .md-mapa { flex:1 1 auto; min-height:180px; position:relative; background:#E2E8F0; }
   .md-mapa.leaflet-container { font:inherit; }
+  .md-ubicando { position:absolute; z-index:500; left:50%; top:50%; transform:translate(-50%, -50%); padding:10px 18px; border-radius:999px;
+    background:rgba(255,255,255,.95); box-shadow:0 2px 10px rgba(15,23,42,.2); font-weight:800; color:var(--tinta); pointer-events:none; }
   .md-sin-mapa { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:10px; padding:20px; text-align:center; color:#475569; font-weight:700; }
   .md-panel { flex:none; max-height:46%; overflow-y:auto; -webkit-overflow-scrolling:touch; background:#fff;
@@ -2150,13 +2152,11 @@ SCRIPT_ESTADO = r"""<script>
         : '<div class="reco-stop' + (c.done ? ' hecho' : '') + '">' + cuerpo + '</div>';
     }
 
-    // todo entregado: una sola línea, sin la lista tachada
-    if (banosPend <= 0) {
-      box.innerHTML = '<div class="reco-listo">✅ Hoy está todo entregado <span>· ' + banosTot + (banosTot === 1 ? ' baño' : ' baños') + '</span></div>';
-      return;
-    }
-    var html = '<div class="reco-head"><b>Reparto de hoy</b><span class="reco-sub">Faltan ' + banosPend + ' de ' +
-      banosTot + (banosTot === 1 ? ' baño' : ' baños') + '</span></div><div class="reco-lista">';
+    // (30-nov-2026, Alejandro: «me gustaba más cuando salía tachada la entrega») lo entregado queda tachado en su lugar,
+    // también cuando ya está todo: la lista se ve entera, tachada, con «¡Todo lo de hoy entregado!» abajo
+    var bn = function (n) { return n + (n === 1 ? ' baño' : ' baños'); };
+    var html = '<div class="reco-head"><b>Reparto de hoy</b><span class="reco-sub">' + (banosPend > 0 ? 'Faltan ' + banosPend + ' de ' + bn(banosTot)
+      : '✅ ' + bn(banosTot) + (banosTot === 1 ? ' entregado' : ' entregados')) + '</span></div><div class="reco-lista">';
     grupos.forEach(function (g) {
       // "Cárgalos juntos" solo si en el grupo queda MÁS DE UNA pendiente (ya entregadas no).
       var pendEnGrupo = g.paradas.filter(function (x) { return !x.stop.done; });
@@ -2170,8 +2170,9 @@ SCRIPT_ESTADO = r"""<script>
         (grupoMaps ? '<a class="reco-maps-grupo" href="' + grupoMaps + '" target="_blank" rel="noopener">Ver la ruta de estos en Maps</a>' : '') + '</div>';
     });
     html += '</div>';
-    var mapsUrl = buildMapsUrl(pendientes); // la ruta a Maps es solo lo que FALTA
+    var mapsUrl = banosPend > 0 ? buildMapsUrl(pendientes) : ''; // la ruta a Maps es solo lo que FALTA
     if (mapsUrl) { html += '<a class="reco-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">🧭 Abrir la ruta en Maps</a>'; }
+    if (banosPend <= 0) { html += '<div class="reco-listo">🎉 ¡Todo lo de hoy entregado!</div>'; }
     box.innerHTML = html;
   }
 
@@ -3600,7 +3601,7 @@ SCRIPT_ESTADO = r"""<script>
   var MD_DIAS = function () { return [mdDiaMas(1)]; };   // los días con botón de mapa (por ahora, mañana)
   var MD = { dia: '', abierto: false, items: [], orden: [], fresco: null, trayendo: false, sinSenal: false, puntos: {},
              pedidos: {}, ubicando: false, sel: '', L: null, mapa: null, capa: null, marcas: {}, yo: null, libre: true,
-             firma: '', timer: null, hist: false, despues: null, volverA: null, cargaL: null };
+             firma: '', timer: null, hist: false, despues: null, volverA: null, cargaL: null, listo: true };
   var MD_LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
   var MD_SRI = { js: 'sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==',
                  css: 'sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==' };
@@ -3767,6 +3768,11 @@ SCRIPT_ESTADO = r"""<script>
     if (MD.abierto || MD.despues || !dia) { return; }
     var el = mdModal();
     MD.dia = dia; MD.abierto = true; MD.sel = ''; MD.libre = true; MD.firma = ''; MD.fresco = null; MD.sinSenal = false;
+    // (30-nov-2026, Alejandro: «¿por qué cambia de a poco?») los puntos llegaban de a uno y saltaban del centro de la
+    // comuna a su lugar. Ahora el mapa y la lista esperan a tenerlos todos (casi siempre 2 o 3 segundos, máximo 5) y
+    // se dibujan una sola vez. La segunda vez que se abre ya están y sale al tiro.
+    MD.listo = !MD_API;
+    setTimeout(function () { if (MD.abierto && !MD.listo) { MD.listo = true; mdArmar(); } }, 5000);
     MD.volverA = document.activeElement;
     el.classList.add('abierto');
     document.documentElement.classList.add('md-fijo');
@@ -3857,6 +3863,7 @@ SCRIPT_ESTADO = r"""<script>
   function mdPintarPanel() {
     var panel = document.querySelector('#mapa-dia .md-panel');
     if (!panel) { return; }
+    if (!MD.listo) { panel.classList.remove('det'); panel.innerHTML = '<p class="md-act">Ubicando los baños…</p>'; return; }
     var it = MD.sel ? mdItem(MD.sel) : null;
     panel.classList.toggle('det', !!it);
     if (it) { panel.innerHTML = mdDetalleHtml(it); return; }
@@ -3971,6 +3978,13 @@ SCRIPT_ESTADO = r"""<script>
   }
   function mdPintarMapa() {
     if (!MD.mapa || !MD.abierto) { return; }
+    var caja = MD.mapa.getContainer(), aviso = caja.querySelector('.md-ubicando');
+    if (!MD.listo) {
+      if (!aviso) { aviso = document.createElement('div'); aviso.className = 'md-ubicando'; aviso.textContent = 'Ubicando los baños…'; caja.appendChild(aviso); }
+      MD.capa.clearLayers();
+      return;
+    }
+    if (aviso) { aviso.parentNode.removeChild(aviso); }
     var L = MD.L, usados = {}, limites = [];
     MD.capa.clearLayers();
     MD.marcas = {};
@@ -4038,26 +4052,36 @@ SCRIPT_ESTADO = r"""<script>
       var p = MD.puntos[it.id];
       return !(p && p.q === it.q) && !MD.pedidos[it.id + '|' + it.q];
     });
-    if (!falta.length) { return; }
+    if (!falta.length) {
+      if (!MD.listo) { MD.listo = true; mdArmar(); }    // ya estaban todos: se dibuja de una
+      return;
+    }
     MD.ubicando = true;
-    var cadena = Promise.resolve();
-    falta.slice(0, 25).forEach(function (it) {
-      MD.pedidos[it.id + '|' + it.q] = true;
-      cadena = cadena.then(function () {
-        return mdApiGeo(it.id).then(function (pt) {
-          if (!pt || typeof pt.lat !== 'number' || typeof pt.lng !== 'number' || !mdEnRM(pt.lat, pt.lng)) { return; }
+    // de a 3 a la vez: cada punto ya guardado tarda casi un segundo en el portero, y de a uno se demoraban 6 segundos.
+    // Más de 3 no: un punto nuevo se busca en OpenStreetMap, que pide calma (el portero ya espera entre sus búsquedas)
+    var cola = falta.slice(0, 25);
+    cola.forEach(function (it) { MD.pedidos[it.id + '|' + it.q] = true; });
+    var uno = function () {
+      var it = cola.shift();
+      if (!it) { return Promise.resolve(); }
+      return mdApiGeo(it.id).then(function (pt) {
+        if (pt && typeof pt.lat === 'number' && typeof pt.lng === 'number' && mdEnRM(pt.lat, pt.lng)) {
           var antes = mdPunto(it);
           MD.puntos[it.id] = { lat: pt.lat, lng: pt.lng, aprox: !!pt.aprox, q: it.q };
           var ahora = MD.puntos[it.id];
-          // los que cambian se dibujan juntos (un solo rearmado cada ~300 ms, no uno por respuesta)
-          if (MD.abierto && !MD.rearmar && (!antes || antes.lat !== ahora.lat || antes.lng !== ahora.lng || !!antes.aprox !== ahora.aprox)) {
+          // mientras se espera la primera vez no se dibuja nada; después, los que cambian se dibujan juntos (cada ~300 ms)
+          if (MD.abierto && MD.listo && !MD.rearmar && (!antes || antes.lat !== ahora.lat || antes.lng !== ahora.lng || !!antes.aprox !== ahora.aprox)) {
             MD.rearmar = setTimeout(function () { MD.rearmar = null; mdArmar(); }, 300);
           }
-        });
-      });
+        }
+      }).then(uno);
+    };
+    var cadena = Promise.all([uno(), uno(), uno()]);
+    cadena.then(function () {
+      MD.ubicando = false;
+      if (!MD.abierto) { return; }
+      if (!MD.listo) { MD.listo = true; mdArmar(); } else { mdUbicar(); }
     });
-    // al terminar, por si con el mapa abierto llegaron entregas nuevas
-    cadena.then(function () { MD.ubicando = false; if (MD.abierto) { mdUbicar(); } });
   }
 
   // ── se actualiza solo: mientras está abierto, lo de ese día cada minuto ──
