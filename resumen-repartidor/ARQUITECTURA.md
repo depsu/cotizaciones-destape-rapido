@@ -191,6 +191,19 @@ Helpers en JS: `entregadoDe(id)`, `cobradoDe(id)`, `estadoDe(id)`. La comisión 
 - Secciones **🧽 Limpiezas a realizar** y **📦 Retiros**: cada una es una tarea interactiva (Coordinar por WhatsApp → "Ya lo contacté" + accesos → botón "Realizada" **violeta** con **confirmación** y animación). **Solo aparecen las tareas de entregas ya ENTREGADAS** (filtro por `entregadoDe`, salta las eliminadas). Por defecto muestran hasta **hoy+5 días** (más los vencidos pendientes); dos toggles bajo el título: **"📅 Ver todas — próximas (N)"** (futuras) y **"✓ Ver realizadas (N)"**.
 - Cada card de entrega tiene, al final del detalle, un botón **"✕ Eliminar"** (rojo, con confirmación en la card) que marca `eliminado` en Supabase y la saca de la vista, conteos, progreso y comisión.
 - Botón **"Ver completadas"**: muestra SOLO las cobradas y oculta el resto; encabezado y botón "Volver" flotan abajo y te siguen; des-marcar una hace que **salga por la izquierda** y cierre el hueco suave.
+- **🗺️ Mapa del día (30-nov-2026, pedido de Alejandro)**: bajo el encabezado de **mañana** (por ahora solo ese
+  día, `MD_DIAS` en el JS) un botón «Ver en el mapa · N baños» abre una ventana a pantalla completa con un punto por
+  entrega (el número = cuántos baños; ✓ entregada; borde punteado = ubicación aproximada, centro de la comuna). Tocar
+  un punto o un nombre de la lista muestra cliente, servicio, dirección, hora, estado y cobro (lo mismo de la tarjeta)
+  con **Llegar**, **Llamar** y **Ver su tarjeta**. Arriba **Ruta en Maps** (lo que falta, por cercanía desde la más al
+  norte, igual que el Reparto de hoy) y **Dónde estoy**. Se cierra con ✕, con Escape o con «atrás» del teléfono
+  (`history.pushState`). Mientras está abierto lee de la base las entregas de ese día cada minuto (estado + `entrega`
+  de ese día + las reagendadas para ese día) y se redibuja solo: no toca el estado de la página. **El punto**: detrás
+  del portero (`SUPA.url = /<clave>/supa`) se pide `POST /<clave>/api/geo` por cada entrega, de a una (el mismo punto
+  del mapa de la oficina: GPS al entregar, pin del cliente, `postventa_geo` u OpenStreetMap); en GitHub, el exacto de
+  la ficha (`coordenadas` o `maps_url` con `?q=lat,lng` / `!3d…!4d…`, nunca el `@` de la pantalla) o el centro de la
+  comuna. Leaflet 1.9.4 de cdnjs con SRI, se carga solo al abrir; sin señal la lista funciona igual. Prueba sin
+  navegador: `tests/probar-mapa-dia.cjs`.
 
 **Vista Comisión** (pestaña 💰):
 - Total "Te deben", "Por cobrar", y **"Mis pagos recibidos" agrupados por pago** (Pago 1, Pago 2… por `pagada_at`) con botón **📷 Ver transferencia** (foto manual).

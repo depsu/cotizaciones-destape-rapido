@@ -1374,6 +1374,79 @@ ESTILOS_EXTRA = """
   .btn-modal { flex:1 1 0; padding:13px; border-radius:11px; font-family:inherit; font-weight:700;
     font-size:15px; cursor:pointer; border:1px solid var(--linea); background:#fff; color:var(--tinta); }
   .btn-modal.primary { background:#16A34A; color:#fff; border-color:#16A34A; }
+  /* ===== MAPA DEL DÍA (30-nov-2026, pedido de Alejandro). Por ahora solo mañana: ver MD_DIAS en el JS ===== */
+  .md-abrir { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:50px;
+    margin:0 0 14px; padding:10px 14px; border-radius:12px; border:1.5px solid #93C5FD; background:#EFF6FF;
+    color:var(--azul); font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .md-abrir small { font-size:14px; font-weight:700; color:#475569; }
+  .md-abrir:active { filter:brightness(.95); }
+  body.modo-completadas .md-abrir { display:none; }
+  #mapa-dia { position:fixed; inset:0; z-index:1000; background:#fff; display:none; flex-direction:column; color:var(--tinta); }
+  #mapa-dia.abierto { display:flex; }
+  html.md-fijo, html.md-fijo body { overflow:hidden; }
+  .md-cab { flex:none; display:flex; align-items:center; gap:10px; background:var(--azul); color:#fff;
+    padding:10px 12px 10px 16px; padding-top:max(10px, env(safe-area-inset-top)); }
+  .md-cab-t { flex:1 1 auto; min-width:0; }
+  .md-cab h2 { margin:0; font-size:18px; line-height:1.2; }
+  .md-cab p { margin:2px 0 0; font-size:14px; opacity:.92; }
+  .md-cerrar { flex:none; min-width:48px; min-height:48px; padding:0 14px; border:0; border-radius:12px;
+    background:rgba(255,255,255,.2); color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .md-cuerpo { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .md-mapa { flex:1 1 auto; min-height:180px; position:relative; background:#E2E8F0; }
+  .md-mapa.leaflet-container { font:inherit; }
+  .md-sin-mapa { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; padding:20px; text-align:center; color:#475569; font-weight:700; }
+  .md-panel { flex:none; max-height:46%; overflow-y:auto; -webkit-overflow-scrolling:touch; background:#fff;
+    border-top:1px solid var(--linea); box-shadow:0 -4px 14px rgba(15,23,42,.08);
+    padding:12px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .md-panel.det { max-height:62%; padding-top:4px; }
+  @media (min-width:900px) {
+    .md-cuerpo { flex-direction:row; }
+    .md-panel, .md-panel.det { width:390px; max-height:none; border-top:0; border-left:1px solid var(--linea); box-shadow:none; }
+  }
+  /* teléfono acostado: el mapa a la izquierda y la lista a la derecha, si no la lista no cabe */
+  @media (orientation:landscape) and (max-height:500px) {
+    .md-cab { padding-top:6px; padding-bottom:6px; }
+    .md-cab p { display:none; }
+    .md-cuerpo { flex-direction:row; }
+    .md-panel, .md-panel.det { width:min(46%, 360px); max-height:none; border-top:0; border-left:1px solid var(--linea); box-shadow:none; }
+  }
+  .md-acciones { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  .md-btn { flex:1 1 130px; display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px;
+    padding:8px 12px; border-radius:12px; border:1px solid #CBD5E1; background:#fff; color:var(--tinta);
+    font:inherit; font-size:15px; font-weight:800; text-decoration:none; cursor:pointer; text-align:center; }
+  .md-btn.azul { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .md-btn:active { filter:brightness(.95); }
+  .md-act { margin:0 0 6px; font-size:13px; color:var(--gris); }
+  .md-act.ojo { color:#B45309; font-weight:700; }
+  .md-fila { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:8px 4px; border:0;
+    border-top:1px solid var(--linea); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .md-fila:active { background:#F8FAFC; }
+  .md-fila-t { flex:1 1 auto; min-width:0; }
+  .md-fila-t b { display:block; font-size:16px; line-height:1.25; }
+  .md-fila-t span { display:block; font-size:14px; color:#475569; line-height:1.3; }
+  .md-fila-e { flex:none; font-size:13px; font-weight:800; border-radius:999px; padding:2px 9px; }
+  .md-det { display:flex; flex-direction:column; gap:6px; }
+  .md-volver { align-self:flex-start; min-height:44px; padding:0 12px 0 4px; border:0; background:none; color:var(--azul);
+    font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+  .md-det-cab { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
+  .md-det-cab b { font-size:20px; line-height:1.2; }
+  .md-det-cab span { font-size:13px; font-weight:800; border-radius:999px; padding:2px 10px; }
+  .md-det p { margin:0; font-size:16px; color:#334155; line-height:1.35; }
+  .md-det p.md-plata { color:#15803D; font-weight:800; }
+  .md-det p.md-aprox { font-size:14px; color:#92400E; background:#FEF3C7; border-radius:10px; padding:8px 10px; }
+  .md-det .md-acciones { margin:6px 0 0; }
+  .md-det > .md-btn { flex:none; }
+  /* los puntos del mapa: el número es cuántos baños van ahí */
+  .md-ico { background:none; border:0; }
+  .md-pin { width:44px; height:44px; box-sizing:border-box; border-radius:50%; background:var(--c, #1F5AA8); color:#fff;
+    border:3px solid #fff; box-shadow:0 2px 7px rgba(15,23,42,.4); display:flex; align-items:center; justify-content:center;
+    font-size:19px; font-weight:800; line-height:1; transition:transform .15s; }
+  .md-pin.aprox { background:#fff; color:var(--c, #1F5AA8); border:3px dashed var(--c, #1F5AA8); }
+  .md-pin.sel { transform:scale(1.2); box-shadow:0 0 0 4px #FACC15, 0 3px 9px rgba(15,23,42,.45); }
+  .md-pin.mini { width:38px; height:38px; flex:none; font-size:16px; box-shadow:none; border-width:2px; transition:none; }
+  .md-yo { width:22px; height:22px; border-radius:50%; background:#2563EB; border:4px solid #fff; box-sizing:border-box;
+    box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(15,23,42,.4); }
 """
 
 # JS que carga el estado desde Supabase, cablea los controles de cada tarjeta y
@@ -1961,6 +2034,8 @@ SCRIPT_ESTADO = r"""<script>
       var num = sec.querySelector('.prog-num'); if (num) { num.textContent = done + '/' + total; }
     });
     renderRecomendacion(); // el plan de hoy se recalcula con cada cambio de estado
+    // (30-nov-2026) el botón del mapa de mañana, y el mapa mismo si está abierto
+    try { ponerBotonesMapa(); if (MD.abierto) { mdArmar(); } } catch (e) { console.warn('Mapa del día:', e); }
   }
 
   // ── Recomendación de reparto de HOY ──────────────────────────────────────
@@ -3512,6 +3587,521 @@ SCRIPT_ESTADO = r"""<script>
   // El ancla del link de WhatsApp: #8582 (cola del id) o el id completo. Corre DESPUÉS
   // del render (las cards vienen de Supabase); expande el día si estaba colapsado,
   // centra la tarjeta y la hace pulsar unos segundos.
+  // ====================== MAPA DEL DÍA (30-nov-2026, pedido de Alejandro) ======================
+  /* «Un botón de mapa junto al encabezado del día, que abra a pantalla completa un mapa con los puntos donde deben ir
+     los baños y que se vaya actualizando solo con los pedidos. Cada punto se toca y muestra la cantidad de baños y lo
+     que hay que entregar». Por ahora SOLO MAÑANA (MD_DIAS), para probarlo antes de ponerlo en todos los días.
+     - Sale de los MISMOS datos de la lista (META, estado y la tarjeta ya armada): lo que dice el mapa es lo que dice la
+       tarjeta. Mientras está abierto trae de la base las entregas de ese día cada minuto (dos o tres lecturas chicas):
+       una entrega nueva o un cambio hecho en otro teléfono aparece solo, sin recargar la página.
+     - El punto: detrás del portero (equipo.destaperapido.cl) se le pide el MISMO punto que usa el mapa de la oficina
+       (api/geo: lo que marcó el GPS al entregar, el pin del cliente, la tabla postventa_geo o, si falta,
+       OpenStreetMap). Si no, el exacto de la ficha (coordenadas o el pin del link de Maps del cliente). Si no hay nada
+       mejor, el centro de su comuna, con borde punteado y «Ubicación aproximada».
+     - Leaflet y OpenStreetMap, los mismos de la app del equipo, se cargan solo al abrir el mapa (con su huella de
+       integridad). Sin señal, la lista de abajo con Llegar y Llamar funciona igual. */
+  var MD_DIAS = function () { return [mdDiaMas(1)]; };   // los días con botón de mapa (por ahora, mañana)
+  var MD = { dia: '', abierto: false, items: [], orden: [], fresco: null, trayendo: false, sinSenal: false, puntos: {},
+             pedidos: {}, ubicando: false, sel: '', L: null, mapa: null, capa: null, marcas: {}, yo: null, libre: true,
+             firma: '', timer: null, hist: false, despues: null, volverA: null, cargaL: null };
+  var MD_LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+  var MD_SRI = { js: 'sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==',
+                 css: 'sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==' };
+  // detrás del portero la base es «/<clave>/supa» y la API del equipo «/<clave>/api/». En GitHub no hay API.
+  var MD_API = (function () { var m = /^\/([a-z0-9]{14})\/supa$/.exec(String(SUPA.url || '')); return m ? '/' + m[1] + '/api/' : ''; })();
+  var MD_COLOR = { 'pendiente': '#1F5AA8', 'en-camino': '#1F5AA8', 'pagado-pendiente': '#B45309', 'entregado': '#15803D', 'cobrado': '#15803D' };
+  var MD_SEL = 'id,fecha,informado_at,updated_at,data';
+  function mdDiaMas(n) { var d = new Date(); return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
+  function mdBanos(n) { return n + (n === 1 ? ' baño' : ' baños'); }
+  function mdEnRM(lat, lng) { return lat < -32.9 && lat > -34.4 && lng < -70.1 && lng > -71.8; }
+  function mdHecho(it) { return it.est === 'entregado' || it.est === 'cobrado'; }
+  function mdItem(id) { for (var i = 0; i < MD.items.length; i++) { if (MD.items[i].id === id) { return MD.items[i]; } } return null; }
+
+  /** Las entregas de un día con la MISMA regla de la lista: fecha efectiva (la reagendada manda), sin las eliminadas
+   *  y solo las de esta página (la de siempre o la de un relevo). `est` = id -> fila de entrega_estado. */
+  function mdItems(dia, filas, est) {
+    var out = [], vistos = {};
+    (filas || []).forEach(function (row) {
+      if (!row || !esDeEstaVista(row)) { return; }
+      var id = idDeFila(row);
+      if (!id || vistos[id]) { return; }
+      var d = row.data || {}, st = est[id] || {};
+      if (st.eliminado || (st.fecha || d.fecha || row.fecha || '') !== dia) { return; }
+      vistos[id] = true;
+      out.push({ id: id, d: d, m: metaDeData(d), est: st.estado || d.estado || 'pendiente', contactado: !!st.contactado,
+                 u: row.updated_at || '', q: [d.direccion || '', d.maps_url || '', d.coordenadas || ''].join('|') });
+    });
+    return out;
+  }
+  /** El punto exacto que trae la ficha: coordenadas, o el pin del link de Maps del cliente (!3d…!4d… o ?q=lat,lng).
+   *  Misma regla que el portero: el «@lat,lng» de un link NO vale (es el centro de la pantalla, no el lugar). */
+  function mdExacto(d) {
+    var m = COORD_RE_JS.exec(String(d.coordenadas || '')), u = String(d.maps_url || ''), lat, lng;
+    if (!m) {
+      try { u = decodeURIComponent(u); } catch (e) { /* un % suelto: se lee tal cual */ }
+      m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(u) || /[?&](?:q|query|ll|destination|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(u);
+    }
+    if (!m) { return null; }
+    lat = parseFloat(m[1]); lng = parseFloat(m[2]);
+    return mdEnRM(lat, lng) ? { lat: lat, lng: lng, aprox: false } : null;
+  }
+  /** Dónde va el punto: lo que dijo el portero para ESTA dirección, el exacto de la ficha o el de la lista (centro de
+   *  la comuna, aproximado). null = no hay cómo ubicarla. */
+  function mdPunto(it) {
+    var p = MD.puntos[it.id];
+    if (p && p.q === it.q) { return p; }
+    var x = mdExacto(it.d);
+    if (x) { return x; }
+    var g = geoDeData(it.d);
+    return g.lat != null ? { lat: g.lat, lng: g.lng, aprox: !!g.aprox } : null;
+  }
+  /** Lo que muestra la tarjeta, tal cual (la arma el mismo generador): servicio, dirección, cobro y el link de Llegar.
+   *  Solo si la tarjeta de la página es de la MISMA versión de la ficha (updated_at): una entrega que llegó o cambió con
+   *  el mapa abierto (o con la página abierta hace horas) se arma con su ficha, para no mostrar una dirección vieja. */
+  function mdDeTarjeta(it) {
+    var d = it.d, m = it.m, el = null, t = TARJ[it.id];
+    if (t && t.h && (!it.u || t.u === it.u)) {
+      el = EN_DOM[it.id] || qCard(it.id);
+      if (!el) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = t.h;
+        el = tpl.content;
+      }
+    }
+    var txt = function (s) { var x = el && el.querySelector(s); return x ? x.textContent.replace(/\s+/g, ' ').trim() : ''; };
+    var a = el && el.querySelector('.acc-map');
+    var llegar = a ? (a.getAttribute('href') || '') : '';
+    if (!/^https:\/\//i.test(llegar)) {
+      var mu = String(d.maps_url || '').trim();
+      llegar = /^https:\/\//i.test(mu) ? mu
+        : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(d.coordenadas || '').trim() || String(d.direccion || ''));
+    }
+    return {
+      servicio: txt('.resumen-sub .banos') || (m.tipo === 'bano' ? '🚽 ' + mdBanos(m.banos || 1) : '🧽 ' + (d.servicio || 'Servicio')),
+      // la dirección escrita (sin los links pegados), no las coordenadas
+      dir: txt('.resumen-sub .dir').replace(/^📍\s*/, '') || mapsQueryJS({ direccion: d.direccion }) || 'Sin dirección',
+      plata: txt('.resumen-sub .monto').replace(/^💵\s*/, '') || (m.monto ? clp(m.monto) + (m.con_iva === true ? ' con IVA' : '') : ''),
+      llegar: llegar
+    };
+  }
+  function mdEstado(it) {
+    // pendiente y ya avisado: en verde, como la tarjeta («Cliente contactado · listo para entregar»)
+    if (it.est === 'pendiente' && it.contactado) { return { txt: 'Contactado', color: '#166534', fondo: '#DCFCE7' }; }
+    var e = ESTADOS[it.est] || ESTADOS['pendiente'];
+    return { txt: e[0], color: e[1], fondo: e[2] };
+  }
+  /** El punto: el número es cuántos baños van ahí (✓ si ya se entregó, 🧽 si es una limpieza o un retiro). */
+  function mdPinHtml(it, p, extra) {
+    var c = it.m.tipo === 'bano' ? (MD_COLOR[it.est] || '#1F5AA8') : '#7C3AED';
+    var adentro = mdHecho(it) ? '✓' : (it.m.tipo === 'bano' ? String(it.m.banos || 1) : '🧽');
+    return '<div class="md-pin' + (p && p.aprox ? ' aprox' : '') + (extra || '') + '" style="--c:' + c + '" aria-hidden="true">' + adentro + '</div>';
+  }
+
+  // ── el botón, bajo el encabezado del día ──
+  function ponerBotonesMapa() {
+    var vista = document.querySelector('.vista[data-vista="entregas"]');
+    if (!vista) { return; }
+    var dias = {};
+    MD_DIAS().forEach(function (d) { dias[d] = { entregas: 0, banos: 0 }; });
+    Object.keys(META).forEach(function (id) {
+      var c = dias[fechaDe(id) || ''];
+      if (!c || eliminadoDe(id)) { return; }
+      c.entregas += 1;
+      if (META[id].tipo === 'bano') { c.banos += META[id].banos || 1; }
+    });
+    Array.prototype.slice.call(vista.querySelectorAll('.md-abrir')).forEach(function (b) {
+      var s = b.parentNode, f = s && s.getAttribute ? s.getAttribute('data-fecha') : '';
+      if (!f || !dias[f] || !dias[f].entregas) { s.removeChild(b); }
+    });
+    Object.keys(dias).forEach(function (dia) {
+      var sec = vista.querySelector('section[data-fecha="' + dia + '"]');
+      if (!sec || !dias[dia].entregas) { return; }
+      var b = sec.querySelector('.md-abrir');
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'md-abrir';
+        b.setAttribute('data-md-dia', dia);
+        var h = sec.querySelector('.fecha-titulo');
+        sec.insertBefore(b, h ? h.nextSibling : sec.firstChild);
+      }
+      var c = dias[dia];
+      var cuanto = c.banos ? mdBanos(c.banos) : (c.entregas === 1 ? '1 entrega' : c.entregas + ' entregas');
+      if (b.getAttribute('data-md-txt') !== cuanto) {
+        b.setAttribute('data-md-txt', cuanto);
+        b.innerHTML = '<span aria-hidden="true">🗺️</span> Ver en el mapa <small>· ' + escapeHtml(cuanto) + '</small>';
+      }
+    });
+  }
+
+  // ── la ventana a pantalla completa ──
+  function mdModal() {
+    var el = document.getElementById('mapa-dia');
+    if (el) { return el; }
+    el = document.createElement('div');
+    el.id = 'mapa-dia';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'md-titulo');
+    el.innerHTML = '<div class="md-cab"><div class="md-cab-t"><h2 id="md-titulo"></h2><p></p></div>' +
+      '<button type="button" class="md-cerrar" data-md="cerrar" aria-label="Cerrar el mapa">✕ Cerrar</button></div>' +
+      '<div class="md-cuerpo"><div class="md-mapa"></div><div class="md-panel"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target : null;
+      if (!t) { return; }
+      var b = t.closest('[data-md]');
+      if (b) {
+        var a = b.getAttribute('data-md');
+        if (a === 'cerrar') { mdCerrar(); } else if (a === 'lista') { mdElegir('', false); } else if (a === 'yo') { mdYo(); } else if (a === 'reintentar') { mdCargarMapa(); }
+        return;
+      }
+      var f = t.closest('[data-md-id]');
+      if (f) { mdElegir(f.getAttribute('data-md-id'), true); return; }
+      var v = t.closest('[data-md-ver]');
+      if (v) { mdVerTarjeta(v.getAttribute('data-md-ver')); }
+    });
+    return el;
+  }
+  function mdAbrir(dia) {
+    // MD.despues: el cierre anterior todavía espera su «atrás»; abrir ahora haría que el próximo Cerrar saque de la página
+    if (MD.abierto || MD.despues || !dia) { return; }
+    var el = mdModal();
+    MD.dia = dia; MD.abierto = true; MD.sel = ''; MD.libre = true; MD.firma = ''; MD.fresco = null; MD.sinSenal = false;
+    MD.volverA = document.activeElement;
+    el.classList.add('abierto');
+    document.documentElement.classList.add('md-fijo');
+    // «atrás» del teléfono cierra el mapa en vez de salir de la página
+    try { history.pushState({ mapaDia: dia }, ''); MD.hist = true; } catch (e) { MD.hist = false; }
+    mdArmar();
+    var x = el.querySelector('.md-cerrar');
+    if (x) { try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
+    mdCargarMapa();
+    mdRefrescar();
+    MD.timer = setInterval(mdRefrescar, 60000);
+  }
+  /** Cierra el mapa. `despues` corre cuando ya se cerró (ir a una tarjeta); `desdeAtras` = lo cerró «atrás». */
+  function mdCerrar(desdeAtras, despues) {
+    if (!MD.abierto) { return; }
+    MD.abierto = false;
+    if (MD.timer) { clearInterval(MD.timer); MD.timer = null; }
+    MD.fresco = null; MD.sinSenal = false;
+    var el = document.getElementById('mapa-dia');
+    if (el) { el.classList.remove('abierto'); }
+    document.documentElement.classList.remove('md-fijo');
+    var volver = MD.volverA;
+    MD.volverA = null;
+    var fin = function () {
+      if (despues) { despues(); return; }
+      if (volver && volver.focus && document.body.contains(volver)) { try { volver.focus({ preventScroll: true }); } catch (e) { /* navegador viejo */ } }
+    };
+    if (MD.hist && !desdeAtras) {
+      MD.hist = false;
+      MD.despues = fin;
+      setTimeout(function () { if (MD.despues === fin) { MD.despues = null; fin(); } }, 700); // por si «atrás» no avisa
+      history.back();
+    } else {
+      MD.hist = false;
+      fin();
+    }
+  }
+  function mdVerTarjeta(id) {
+    mdCerrar(false, function () {
+      var card = qCard(id);
+      if (!card) {
+        // llegó con el mapa abierto: la página la trae al recargar y la deja a la vista (irAlAncla)
+        try { location.hash = encodeURIComponent(id); } catch (e) { /* sin ancla */ }
+        location.reload();
+        return;
+      }
+      var sec = card.closest('section[data-fecha]');
+      if (sec && sec.classList.contains('colapsada-dia')) { sec.classList.remove('colapsada-dia'); COLAPSADAS[sec.getAttribute('data-fecha') || ''] = false; }
+      card.scrollIntoView({ block: 'center' });
+      card.classList.add('resalta');
+      setTimeout(function () { card.classList.remove('resalta'); }, 5000);
+    });
+  }
+
+  /** Arma todo con lo más nuevo que haya: lo que trajo el mapa (si ya trajo) o lo que tiene la página. */
+  function mdArmar() {
+    if (!MD.abierto) { return; }
+    var src = MD.fresco || { filas: ROWS, est: estado };
+    MD.items = mdItems(MD.dia, src.filas, src.est);
+    if (MD.sel && !mdItem(MD.sel)) { MD.sel = ''; }
+    // el orden de la lista y de la ruta: por cercanía desde la más al norte, igual que el «Reparto de hoy»
+    MD.orden = ordenarPorCercania(MD.items.map(function (it) { return { it: it, geo: mdPunto(it) || { lat: null, lng: null } }; }));
+    mdPintarCab();
+    mdPintarPanel();
+    mdPintarMapa();
+    mdUbicar();
+  }
+  function mdPintarCab() {
+    var el = document.getElementById('mapa-dia');
+    if (!el) { return; }
+    var tot = 0, hechos = 0, n = MD.items.length;
+    MD.items.forEach(function (it) {
+      if (it.m.tipo !== 'bano') { return; }
+      tot += it.m.banos || 1;
+      if (mdHecho(it)) { hechos += it.m.banos || 1; }
+    });
+    var fecha = encabezadoFecha(MD.dia), rel = diaRelativo(MD.dia);
+    fecha = fecha.charAt(0).toLowerCase() + fecha.slice(1);
+    el.querySelector('#md-titulo').textContent = rel === 'mañana' ? 'Mañana, ' + fecha : rel === 'hoy' ? 'Hoy, ' + fecha : fecha.charAt(0).toUpperCase() + fecha.slice(1);
+    el.querySelector('.md-cab p').textContent = !n ? 'No quedan entregas para este día'
+      : (n === 1 ? '1 entrega' : n + ' entregas') + (tot ? ' · ' + (hechos ? hechos + ' de ' + tot + ' baños entregados' : mdBanos(tot)) : '');
+  }
+  function mdActualizado() {
+    if (MD.sinSenal) { return 'Sin señal. Se ve lo último que cargó la página.'; }
+    return (MD.fresco ? 'Al día a las ' + horaCorta(MD.fresco.at) + '. Se actualiza solo. ' : '') + 'Toca un punto o un nombre para ver la entrega.';
+  }
+  function mdPintarPanel() {
+    var panel = document.querySelector('#mapa-dia .md-panel');
+    if (!panel) { return; }
+    var it = MD.sel ? mdItem(MD.sel) : null;
+    panel.classList.toggle('det', !!it);
+    if (it) { panel.innerHTML = mdDetalleHtml(it); return; }
+    // la ruta en Maps con lo que falta, en el orden de la lista (el punto exacto si se sabe, si no la dirección)
+    var pend = MD.orden.filter(function (x) { return !mdHecho(x.it); }).map(function (x) {
+      var e = mdExacto(x.it.d);
+      return { mapsqsPend: [e ? e.lat + ',' + e.lng : mapsQueryJS(x.it.d)] };
+    });
+    var ruta = buildMapsUrl(pend);
+    panel.innerHTML = '<div class="md-acciones">' +
+      (ruta ? '<a class="md-btn azul" href="' + escapeHtml(ruta) + '" target="_blank" rel="noopener">🧭 Ruta en Maps</a>' : '') +
+      '<button type="button" class="md-btn" data-md="yo">📍 Dónde estoy</button></div>' +
+      '<p class="md-act' + (MD.sinSenal ? ' ojo' : '') + '">' + escapeHtml(mdActualizado()) + '</p>' +
+      (MD.orden.map(function (x) { return mdFilaHtml(x.it, x.geo); }).join('') || '<p class="md-act">No quedan entregas para este día.</p>');
+  }
+  function mdFilaHtml(it, p) {
+    var e = mdEstado(it), info = mdDeTarjeta(it), comuna = geoDeData(it.d).comuna;
+    return '<button type="button" class="md-fila" data-md-id="' + escapeHtml(it.id) + '">' + mdPinHtml(it, p && p.lat != null ? p : null, ' mini') +
+      '<span class="md-fila-t"><b>' + escapeHtml(it.d.cliente || 'Sin nombre') + '</b><span>' + escapeHtml(info.servicio) + ' · ' +
+      escapeHtml(comuna !== 'Sin comuna' ? comuna : info.dir) + '</span></span>' +
+      '<span class="md-fila-e" style="color:' + e.color + ';background:' + e.fondo + '">' + escapeHtml(e.txt) + '</span></button>';
+  }
+  function mdDetalleHtml(it) {
+    var e = mdEstado(it), info = mdDeTarjeta(it), p = mdPunto(it), d = it.d, g = geoDeData(d);
+    var pago = (it.est === 'cobrado' || it.est === 'pagado-pendiente') ? '✅ Ya pagó. No cobrar' : (info.plata ? '💵 ' + info.plata : '');
+    var aviso = !p ? 'No pude ubicar esta dirección en el mapa. Usa Llegar.'
+      : p.aprox ? 'Ubicación aproximada' + (g.comuna !== 'Sin comuna' ? ', en el centro de ' + g.comuna : '') + '. Confirma la dirección antes de salir.' : '';
+    // Llegar y Llamar arriba, a la vista sin bajar: es lo que se usa en la calle
+    return '<div class="md-det">' +
+      '<button type="button" class="md-volver" data-md="lista">‹ Ver todas</button>' +
+      '<div class="md-det-cab"><b>' + escapeHtml(d.cliente || 'Sin nombre') + '</b><span style="color:' + e.color + ';background:' + e.fondo + '">' + escapeHtml(e.txt) + '</span></div>' +
+      '<p>' + escapeHtml(info.servicio) + '</p>' +
+      '<p>📍 ' + escapeHtml(info.dir) + '</p>' +
+      (d.hora ? '<p>🕐 ' + escapeHtml(d.hora) + '</p>' : '') +
+      (aviso ? '<p class="md-aprox">' + escapeHtml(aviso) + '</p>' : '') +
+      '<div class="md-acciones"><a class="md-btn azul" href="' + escapeHtml(info.llegar) + '" target="_blank" rel="noopener">🗺️ Llegar</a>' +
+      (it.m.tel ? '<a class="md-btn" href="tel:+' + escapeHtml(it.m.tel) + '">📞 Llamar</a>' : '') + '</div>' +
+      (pago ? '<p class="md-plata">' + escapeHtml(pago) + '</p>' : '') +
+      // una ya cobrada no está en la lista (está en «Ver completadas»): sin tarjeta a la que ir, no hay botón
+      ((qCard(it.id) || it.est !== 'cobrado') ? '<button type="button" class="md-btn" data-md-ver="' + escapeHtml(it.id) + '">Ver su tarjeta</button>' : '') +
+      '</div>';
+  }
+  function mdElegir(id, centrar) {
+    MD.sel = id || '';
+    Object.keys(MD.marcas).forEach(function (k) {
+      var mk = MD.marcas[k], el = mk.getElement ? mk.getElement() : null, pin = el ? el.querySelector('.md-pin') : null;
+      if (pin) { pin.classList.toggle('sel', k === MD.sel); }
+      mk.setZIndexOffset(k === MD.sel ? 1000 : 0);
+    });
+    if (MD.sel && centrar && MD.mapa && MD.marcas[MD.sel]) {
+      MD.libre = false;
+      MD.mapa.setView(MD.marcas[MD.sel].getLatLng(), Math.max(MD.mapa.getZoom(), 14));
+    }
+    mdPintarPanel();
+    var panel = document.querySelector('#mapa-dia .md-panel');
+    if (panel) { panel.scrollTop = 0; }
+  }
+
+  // ── el mapa (Leaflet, solo al abrir) ──
+  function mdLeaflet() {
+    if (MD.cargaL) { return MD.cargaL; }
+    // el estilo y el código, los dos: sin el estilo el mapa sale desarmado (teselas sueltas), así que también avisa
+    var cargar = function (tag, attrs) {
+      return new Promise(function (ok, mal) {
+        var el = document.createElement(tag);
+        Object.keys(attrs).forEach(function (k) { el[k] = attrs[k]; });
+        el.crossOrigin = 'anonymous';
+        el.onload = function () { ok(el); };
+        el.onerror = function () { if (el.parentNode) { el.parentNode.removeChild(el); } mal(new Error('el mapa no cargó')); };
+        document.head.appendChild(el);
+      });
+    };
+    MD.cargaL = new Promise(function (ok, mal) {
+      var t = setTimeout(function () { mal(new Error('el mapa tardó demasiado')); }, 25000);
+      var css = MD.cssListo ? Promise.resolve() : cargar('link', { id: 'md-leaflet-css', rel: 'stylesheet', href: MD_LEAFLET + 'leaflet.min.css', integrity: MD_SRI.css })
+        .then(function () { MD.cssListo = true; });
+      var js = (window.L && window.L.map) ? Promise.resolve() : cargar('script', { src: MD_LEAFLET + 'leaflet.min.js', integrity: MD_SRI.js });
+      Promise.all([css, js]).then(function () {
+        clearTimeout(t);
+        if (window.L && window.L.map) { ok(window.L); } else { mal(new Error('el mapa no partió')); }
+      }, function (e) { clearTimeout(t); mal(e); });
+    });
+    MD.cargaL.catch(function () { MD.cargaL = null; });
+    return MD.cargaL;
+  }
+  function mdCargarMapa() {
+    var caja = document.querySelector('#mapa-dia .md-mapa');
+    if (!caja) { return; }
+    if (MD.mapa) { MD.mapa.invalidateSize(); MD.firma = ''; mdPintarMapa(); return; }
+    caja.innerHTML = '<div class="md-sin-mapa">Cargando el mapa…</div>';
+    mdLeaflet().then(function (L) {
+      if (MD.mapa) { return; }
+      caja.innerHTML = '';
+      MD.L = L;
+      MD.mapa = L.map(caja, { zoomControl: true, attributionControl: true }).setView([-33.45, -70.66], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(MD.mapa);
+      MD.capa = L.layerGroup().addTo(MD.mapa);
+      MD.mapa.on('click', function () { if (MD.sel) { mdElegir('', false); } });
+      // si la persona ya está moviendo el mapa, los puntos nuevos no se lo mueven
+      ['touchstart', 'mousedown', 'wheel'].forEach(function (ev) { caja.addEventListener(ev, function () { MD.libre = false; }, { passive: true }); });
+      if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(function () { if (MD.mapa && MD.abierto) { MD.mapa.invalidateSize(); } }).observe(caja);
+      }
+      MD.firma = '';
+      mdPintarMapa();
+    }, function () {
+      caja.innerHTML = '<div class="md-sin-mapa"><span>No cargó el mapa. Revisa la señal.</span><span>La lista de abajo funciona igual.</span>' +
+        '<button type="button" class="md-btn" data-md="reintentar">Probar de nuevo</button></div>';
+    });
+  }
+  function mdPintarMapa() {
+    if (!MD.mapa || !MD.abierto) { return; }
+    var L = MD.L, usados = {}, limites = [];
+    MD.capa.clearLayers();
+    MD.marcas = {};
+    MD.orden.forEach(function (x) {
+      var p = x.geo, it = x.it;
+      if (!p || p.lat == null) { return; }
+      var ll = [p.lat, p.lng];
+      // dos entregas en el mismo punto (casi siempre el centro de una comuna): la segunda se corre al lado, en pantalla
+      var k = p.lat.toFixed(4) + ',' + p.lng.toFixed(4);
+      var n = usados[k] = (usados[k] || 0) + 1;
+      var dx = n > 1 ? Math.round(Math.cos(n * 2.4) * 30 * Math.sqrt(n - 1)) : 0;
+      var dy = n > 1 ? Math.round(Math.sin(n * 2.4) * 30 * Math.sqrt(n - 1)) : 0;
+      var mk = L.marker(ll, {
+        icon: L.divIcon({ className: 'md-ico', iconSize: [44, 44], iconAnchor: [22 - dx, 22 - dy], html: mdPinHtml(it, p, it.id === MD.sel ? ' sel' : '') }),
+        title: (it.d.cliente || '') + ', ' + (it.m.tipo === 'bano' ? mdBanos(it.m.banos || 1) : 'servicio'),
+        keyboard: true, zIndexOffset: it.id === MD.sel ? 1000 : 0
+      });
+      mk.on('click', function () { mdElegir(it.id, false); });
+      mk.addTo(MD.capa);
+      MD.marcas[it.id] = mk;
+      limites.push(ll);
+    });
+    // encuadra al abrir y cuando cambian los puntos, salvo que la persona ya esté moviendo el mapa
+    var firma = limites.map(function (ll) { return ll[0].toFixed(3) + ',' + ll[1].toFixed(3); }).sort().join(';');
+    if (limites.length && firma !== MD.firma && MD.libre) {
+      if (limites.length === 1) { MD.mapa.setView(limites[0], 14); }
+      else { MD.mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 14 }); }
+    }
+    MD.firma = firma;
+  }
+  function mdYo() {
+    var aviso = function (t, ojo) { var p = document.querySelector('#mapa-dia .md-act'); if (p) { p.textContent = t; p.classList.toggle('ojo', !!ojo); } };
+    if (!MD.mapa) { aviso('El mapa todavía no carga.', true); return; }
+    if (!navigator.geolocation) { aviso('Este teléfono no da su ubicación.', true); return; }
+    aviso('Buscando dónde estás…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      if (!MD.mapa || !MD.abierto) { return; }
+      var L = MD.L, ll = [pos.coords.latitude, pos.coords.longitude];
+      if (MD.yo) { MD.yo.remove(); }
+      MD.yo = L.marker(ll, { icon: L.divIcon({ className: 'md-ico', iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="md-yo"></div>' }),
+        title: 'Tú estás aquí', keyboard: false, zIndexOffset: 2000 }).addTo(MD.mapa);
+      MD.libre = false;
+      var lim = [ll];
+      Object.keys(MD.marcas).forEach(function (k) { lim.push(MD.marcas[k].getLatLng()); });
+      if (lim.length > 1) { MD.mapa.fitBounds(lim, { padding: [40, 40], maxZoom: 14 }); } else { MD.mapa.setView(ll, 13); }
+      aviso('El punto azul eres tú.');
+    }, function () { aviso('No pude saber dónde estás. Revisa que la ubicación esté prendida.', true); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+
+  // ── los puntos que sabe el portero (el mismo del mapa de la oficina), de a uno: OpenStreetMap pide calma ──
+  function mdApiGeo(id) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : null;
+    return fetch(MD_API + 'geo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ entrega_id: id }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { return (j && j.ok && j.punto) ? j.punto : null; })
+      .catch(function () { return null; })
+      .then(function (x) { if (t) { clearTimeout(t); } return x; });
+  }
+  function mdUbicar() {
+    if (!MD_API || MD.ubicando) { return; }
+    var falta = MD.items.filter(function (it) {
+      var p = MD.puntos[it.id];
+      return !(p && p.q === it.q) && !MD.pedidos[it.id + '|' + it.q];
+    });
+    if (!falta.length) { return; }
+    MD.ubicando = true;
+    var cadena = Promise.resolve();
+    falta.slice(0, 25).forEach(function (it) {
+      MD.pedidos[it.id + '|' + it.q] = true;
+      cadena = cadena.then(function () {
+        return mdApiGeo(it.id).then(function (pt) {
+          if (!pt || typeof pt.lat !== 'number' || typeof pt.lng !== 'number' || !mdEnRM(pt.lat, pt.lng)) { return; }
+          var antes = mdPunto(it);
+          MD.puntos[it.id] = { lat: pt.lat, lng: pt.lng, aprox: !!pt.aprox, q: it.q };
+          var ahora = MD.puntos[it.id];
+          // los que cambian se dibujan juntos (un solo rearmado cada ~300 ms, no uno por respuesta)
+          if (MD.abierto && !MD.rearmar && (!antes || antes.lat !== ahora.lat || antes.lng !== ahora.lng || !!antes.aprox !== ahora.aprox)) {
+            MD.rearmar = setTimeout(function () { MD.rearmar = null; mdArmar(); }, 300);
+          }
+        });
+      });
+    });
+    // al terminar, por si con el mapa abierto llegaron entregas nuevas
+    cadena.then(function () { MD.ubicando = false; if (MD.abierto) { mdUbicar(); } });
+  }
+
+  // ── se actualiza solo: mientras está abierto, lo de ese día cada minuto ──
+  function mdRefrescar() {
+    if (!MD.abierto || MD.trayendo || document.hidden || !SUPA.url) { return; }
+    var dia = MD.dia;
+    MD.trayendo = true;
+    Promise.all([
+      leer('/rest/v1/entrega_estado?select=id,estado,fecha,eliminado,contactado', 20000),
+      leer('/rest/v1/entrega?select=' + MD_SEL + '&eliminado=eq.false&or=(fecha.eq.' + dia + ',data-%3E%3Efecha.eq.' + dia + ')', 20000)
+    ]).then(function (r) {
+      var est = r[0], filas = r[1];
+      if (!Array.isArray(est) || !Array.isArray(filas)) { return null; }
+      var mapa = {}, tengo = {};
+      est.forEach(function (x) { if (x && x.id) { mapa[x.id] = x; } });
+      filas.forEach(function (f) { tengo[idDeFila(f)] = true; });
+      // las que se reagendaron PARA este día desde otra fecha
+      var faltan = est.filter(function (x) { return x && x.fecha === dia && !x.eliminado && !tengo[x.id]; }).map(function (x) { return x.id; });
+      if (!faltan.length) { return { est: mapa, filas: filas }; }
+      // mismo escape que pedirTarjetas: comillas y barras dentro del id no rompen la consulta
+      var lista = faltan.slice(0, 60).map(function (id) { return '"' + String(id).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }).join(',');
+      return leer('/rest/v1/entrega?select=' + MD_SEL + '&eliminado=eq.false&id=in.(' + encodeURIComponent(lista) + ')', 20000).then(function (mas) {
+        return Array.isArray(mas) ? { est: mapa, filas: filas.concat(mas) } : null;
+      });
+    }).then(function (res) {
+      MD.trayendo = false;
+      if (!MD.abierto || dia !== MD.dia) { return; }
+      if (!res) { MD.sinSenal = true; mdPintarPanel(); return; }
+      MD.sinSenal = false;
+      MD.fresco = { filas: res.filas, est: res.est, at: new Date() };
+      mdArmar();
+    }, function () { MD.trayendo = false; });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.md-abrir') : null;
+    if (b) { mdAbrir(b.getAttribute('data-md-dia')); }
+  });
+  document.addEventListener('keydown', function (ev) { if (MD.abierto && ev.key === 'Escape') { mdCerrar(); } });
+  document.addEventListener('visibilitychange', function () { if (MD.abierto && !document.hidden) { mdRefrescar(); } });
+  window.addEventListener('popstate', function () {
+    if (MD.despues) { var f = MD.despues; MD.despues = null; setTimeout(f, 0); return; }
+    if (MD.abierto) { mdCerrar(true); }
+  });
+
   function irAlAncla() {
     var h = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
     if (!h) { return; }

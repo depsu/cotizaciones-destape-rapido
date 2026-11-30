@@ -49,3 +49,14 @@ node resumen-repartidor/tests/navegador/probar-bordes.mjs /tmp/publicado.html /t
   invalida por `updated_at`, el delta de la 2.ª visita, falla parcial del paso 2, el ancla del WhatsApp.
 - Necesitan `playwright-core` (lo buscan en el proyecto, en DIXDY o en la caché de npx) y Chrome.
 
+
+## `probar-mapa-dia.cjs` — el mapa del día (30-nov-2026)
+
+Saca del HTML generado las funciones puras del mapa (`mdItems`, `mdExacto` y sus ayudantes) y comprueba que entran las
+MISMAS entregas que en la lista (fecha reagendada, eliminadas, relevo, sin clave) y que el punto exacto sale solo de
+`coordenadas` o del pin de un link de Maps (nunca del `@` de la pantalla, nunca fuera de la Región Metropolitana).
+
+```sh
+python3 resumen-repartidor/scripts/generar_listado.py <carpeta>/listado.html
+node resumen-repartidor/tests/probar-mapa-dia.cjs <carpeta>/listado.html
+```
