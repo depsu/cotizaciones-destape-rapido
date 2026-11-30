@@ -762,6 +762,16 @@
   .nv-l.per { color:#FECACA; }
   .nv-l.per::before { background:#EF4444; }
   .nv-l.amar::before { background:#FACC15; }
+  .nv-l.verde::before { background:#4ADE80; }
+  .nv-men-resumen { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:12px 14px; margin:2px 0 12px; }
+  .nv-men-resumen p { margin:0; font-size:15px; line-height:1.4; }
+  .nv-men-resumen p + p { margin-top:8px; }
+  .nv-men-resumen p.amar { color:#854D0E; }
+  .nv-men-resumen p.suave { font-size:14px; color:#475569; }
+  .nv-men-ver { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:#E2E8F0; border-radius:12px; margin:0 0 12px; }
+  .nv-men-ver button { min-height:44px; border:0; border-radius:9px; background:none; font:inherit; font-size:15px; font-weight:700; color:#475569; cursor:pointer; }
+  .nv-men-ver button.on { background:#fff; color:var(--azul); box-shadow:0 1px 3px rgba(15,23,42,.15); }
+  .nv-men-ver button.amar.on { color:#854D0E; }
   .nv-suave { opacity:.92; font-weight:700; }
   .nv-tag { border-radius:6px; padding:1px 7px; font-weight:800; }
   .nv-tag.rojo { background:#DC2626; color:#fff; }
@@ -3973,9 +3983,11 @@
         if (barra) { barra.innerHTML = ''; }
       } else {
         if (barra) { barra.innerHTML = nvBarra([[m.act.m, '#4ADE80'], [m.rev.m, '#FACC15']]); }
+        // (30-nov-2026, Alejandro: «esos 7 millones y esos 3 millones, ¿qué diferencia son? no se entiende») la cifra
+        // grande es lo de los arriendos vigentes; lo amarillo, los que se acabaron sin que nadie anotara si siguen
         el.innerHTML = '<b>' + clp(m.act.m) + '</b> <span class="nv-que">al mes</span>';
-        ley.innerHTML = '<span>' + nvBanos(m.act.b) + (NV.cinco ? ' · tu 5% ' + clp(m.act.c) : '') + '</span>' +
-          (m.rev.n ? '<span class="nv-l amar">' + clp(m.rev.m) + ' sin confirmar (' + m.rev.n + ')</span>' : '');
+        ley.innerHTML = '<span class="nv-l verde">' + nvBanos(m.act.b) + ' vigentes' + (NV.cinco ? ' · tu 5% ' + clp(m.act.c) : '') + '</span>' +
+          (m.rev.n ? '<span class="nv-l amar">' + clp(m.rev.m) + ' por confirmar (' + m.rev.n + ')</span>' : '');
       }
       if (hoyEl) { hoyEl.innerHTML = ''; }
       return;
@@ -4110,16 +4122,32 @@
         (x.fin ? ' · ' + (rev ? 'terminó el ' : 'termina el ') + nvFecha(x.fin) : '') + (x.propio ? ' · Cliente propio' : '') + '</div>' +
         '<div class="nv-tar-acc' + (tel || rev ? '' : ' uno') + '">' + acc + '</div></div>';
     };
-    var h = '';
+    var ver = (NV.menVer === 'rev' && m.rev.n) ? 'rev' : 'act';
+    // «¿ese mensual es el del primer mes o desde el segundo?» (Alejandro): es lo de cada mes SIN el flete. El primer mes
+    // se paga eso más el flete (ej. Valentina, $226.100 el primer mes y $190.400 los siguientes)
+    var h = '<div class="nv-men-resumen"><p><b>' + clp(m.act.m) + ' al mes</b> pagan los ' + m.act.n + (m.act.n === 1 ? ' arriendo vigente' : ' arriendos vigentes') +
+      ' (' + nvBanos(m.act.b) + ').</p><p class="suave">Es lo que paga cada uno al mes, sin el flete. El primer mes pagan además el flete, que se cobra una sola vez.</p>' +
+      (m.rev.n ? '<p class="amar"><b>' + m.rev.n + (m.rev.n === 1 ? ' arriendo terminó' : ' arriendos terminaron') + '</b> y nadie anotó si siguen. Si siguen, son ' +
+        clp(m.rev.m) + ' más al mes.</p>' : '') + '</div>';
     if (m.rev.n) {
-      h += '<div class="nv-men-tit"><span>⚠ ¿SIGUEN?</span><span>' + m.rev.n + ' · ' + clp(m.rev.m) + '/mes</span></div>' +
-        '<p class="nv-men-ayuda">Se acabó el plazo y nadie anotó si siguen.</p>' + m.rev.lista.map(function (x) { return tarjeta(x, true); }).join('');
+      h += '<div class="nv-men-ver" role="tablist">' +
+        '<button type="button" role="tab" data-men="act" aria-selected="' + (ver === 'act') + '" class="' + (ver === 'act' ? 'on' : '') + '">Vigentes · ' + m.act.n + '</button>' +
+        '<button type="button" role="tab" data-men="rev" aria-selected="' + (ver === 'rev') + '" class="amar' + (ver === 'rev' ? ' on' : '') + '">¿Siguen? · ' + m.rev.n + '</button></div>';
     }
-    h += '<div class="nv-men-tit"><span>🔁 VIGENTES</span><span>' + m.act.n + ' · ' + clp(m.act.m) + '/mes</span></div>' +
-      (m.act.lista.length ? m.act.lista.map(function (x) { return tarjeta(x, false); }).join('') : '<p class="nv-men-vacio">No hay arriendos de 1 mes o más.</p>');
-    h += '<p class="nv-men-ayuda">Es lo que paga cada cliente al mes, sin el flete. Cambia cuando se anota que alguien renovó o se retiró.' +
+    if (ver === 'rev') {
+      h += '<p class="nv-men-ayuda">Se acabó el plazo y nadie anotó si siguen. Toca Sigue o Se retiró.</p>' + m.rev.lista.map(function (x) { return tarjeta(x, true); }).join('');
+    } else {
+      h += m.act.lista.length ? m.act.lista.map(function (x) { return tarjeta(x, false); }).join('') : '<p class="nv-men-vacio">No hay arriendos de 1 mes o más.</p>';
+    }
+    h += '<p class="nv-men-ayuda">Cambia solo cuando se anota que alguien renovó o se retiró.' +
       (NV.cinco ? ' Tu 5% es solo para mirar. Todavía no es oficial y no cuenta los clientes propios del repartidor.' : '') + '</p>';
     sec.innerHTML = h;
+    sec.onclick = function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-men]') : null;
+      if (!b) { return; }
+      NV.menVer = b.getAttribute('data-men');
+      nvPintarMensuales();
+    };
   }
   function nvMensuales() {
     var sec = document.getElementById('nv-men');
