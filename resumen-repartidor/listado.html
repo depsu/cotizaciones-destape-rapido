@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Entregas — Destape Rápido</title>
+<title>Entregas · Destape Rápido</title>
 <script id="pre-carga">
 (function () {
   try {
@@ -246,45 +246,44 @@
     flex-basis:100%; margin-top:2px; font-size:11px; font-weight:600;
     text-transform:none; letter-spacing:0; color:var(--azul); opacity:.9;
   }
-  /* Recomendación de reparto de hoy */
-  .reco { background:#fff; border:1px solid var(--linea); border-left:4px solid var(--azul);
-    border-radius:12px; padding:12px 14px; margin:4px 0 14px; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+  /* Recomendación de reparto de hoy. (30-nov-2026, más simple a pedido de Alejandro) una lista de la ruta, una fila
+     por parada (número, comuna y quién, baños), sin franja de color al costado ni una caja por parada. */
+  .reco { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:12px 14px; margin:4px 0 14px; }
   /* En "Ver completadas" el reparto de hoy NO va: ahí se mira el historial, y una ruta
      con paradas pendientes en medio confunde (parece que quedan entregas por hacer). */
   body.modo-completadas .reco { display:none !important; }
-  .reco-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .reco-head b { font-size:15px; color:var(--tinta); }
-  .reco-head .reco-sub { font-size:12px; color:var(--gris); }
-  .reco-grupo { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:#F8FAFC; border:1px solid var(--linea); }
-  .reco-grupo.juntos { background:#ECFDF5; border-color:#A7F3D0; }
-  .reco-junta { font-size:12px; font-weight:800; color:#166534; margin-bottom:6px; }
-  .reco-sep { height:1px; background:var(--linea); margin:10px 8px; }
-  .reco-pin { text-decoration:none; font-size:16px; line-height:1; margin-left:2px; flex:none; }
-  .reco-zona { margin:8px 0 0; }
-  .reco-zona-tit { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
-    color:var(--gris); margin-bottom:3px; }
-  .reco-chain { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:14px; }
-  .reco-stop { background:#EFF6FF; border:1px solid #BFDBFE; color:#1E3A8A; font-weight:700;
-    border-radius:999px; padding:3px 10px; }
-  .reco-stop .reco-n { color:var(--azul); font-weight:800; }
-  .reco-stop .reco-cli { font-weight:600; color:#475569; font-size:12px; margin-left:2px; }
+  .reco-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .reco-head b { font-size:16px; color:var(--tinta); }
+  .reco-head .reco-sub { font-size:14px; font-weight:600; color:#475569; }
+  .reco-lista { display:flex; flex-direction:column; }
+  .reco-stop { display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 2px; border-top:1px solid var(--linea);
+    color:var(--tinta); text-decoration:none; }
+  .reco-lista > .reco-stop:first-child { border-top:0; }
+  a.reco-stop:active { background:#F8FAFC; }
+  .reco-num { flex:none; width:28px; height:28px; border-radius:50%; background:var(--azul); color:#fff; display:flex;
+    align-items:center; justify-content:center; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .reco-txt { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+  .reco-txt b { font-size:15px; line-height:1.25; }
+  .reco-cli { font-size:13px; color:#475569; line-height:1.3; overflow-wrap:anywhere; }
+  .reco-n { flex:none; font-size:14px; font-weight:700; color:#475569; font-variant-numeric:tabular-nums; }
+  a.reco-stop .reco-n::after { content:" ›"; color:var(--azul); font-weight:800; }
   /* Entregada: se tacha EN SU LUGAR (no se manda abajo), para mantener el orden */
-  .reco-stop.hecho { background:#F1F5F9; border-color:#E2E8F0; color:#94A3B8;
-    text-decoration:line-through; text-decoration-color:#16A34A; }
-  .reco-stop.hecho .reco-n, .reco-stop.hecho .reco-cli { color:#94A3B8; }
-  .reco-maps { display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:10px 16px;
-    background:var(--azul); color:#fff; font-weight:800; font-size:14px; border-radius:10px;
-    text-decoration:none; }
+  .reco-stop.hecho { color:#94A3B8; }
+  .reco-stop.hecho .reco-num { background:#DCFCE7; color:#15803D; }
+  .reco-stop.hecho b { text-decoration:line-through; text-decoration-color:#16A34A; font-weight:600; }
+  .reco-stop.hecho .reco-cli, .reco-stop.hecho .reco-n { color:#94A3B8; }
+  .reco-grupo.juntos { margin:6px -8px; padding:8px 8px 10px; border-radius:12px; background:#F0FDF4; }
+  .reco-junta + .reco-stop { border-top:0; }
+  .reco-grupo.juntos .reco-stop { border-top-color:#DCFCE7; }
+  .reco-lista > .reco-grupo.juntos + .reco-stop { border-top:0; }
+  .reco-junta { font-size:13px; font-weight:800; color:#166534; }
+  .reco-maps-grupo { display:inline-block; margin-top:4px; padding:6px 0; color:#166534; font-weight:700; font-size:14px;
+    text-decoration:underline; text-underline-offset:3px; }
+  .reco-maps { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:10px; min-height:48px; padding:10px 16px;
+    background:var(--azul); color:#fff; font-weight:800; font-size:15px; border-radius:12px; text-decoration:none; }
   .reco-maps:active { filter:brightness(.95); }
-  .reco-maps-grupo { display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px;
-    background:#ECFDF5; color:#166534; border:1px solid #A7F3D0; font-weight:700; font-size:13px;
-    border-radius:8px; text-decoration:none; }
-  .reco-maps-grupo:active { filter:brightness(.97); }
-  .reco-min { font-size:12px; color:var(--gris); white-space:nowrap; }
-  .reco-min::before { content:"→ "; }
-  .reco-done { margin-top:10px; font-size:13px; color:#166534; }
-  .reco-done s { color:var(--gris); }
-  .reco-todo { margin-top:8px; font-size:14px; color:#166534; font-weight:700; }
+  .reco-listo { font-size:15px; font-weight:800; color:#166534; }
+  .reco-listo span { font-weight:600; color:#475569; }
   /* Botón "Ver completadas / Volver": al estar en modo, queda fijo abajo y te sigue */
   .ver-anteriores.modo-activo { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
     width:calc(100% - 24px); max-width:536px; z-index:30; background:var(--azul); color:#fff;
@@ -721,9 +720,12 @@
   .md-pin { width:44px; height:44px; box-sizing:border-box; border-radius:50%; background:var(--c, #1F5AA8); color:#fff;
     border:3px solid #fff; box-shadow:0 2px 7px rgba(15,23,42,.4); display:flex; align-items:center; justify-content:center;
     font-size:19px; font-weight:800; line-height:1; transition:transform .15s; }
-  .md-pin.aprox { background:#fff; color:var(--c, #1F5AA8); border:3px dashed var(--c, #1F5AA8); }
+  .md-pin.aprox { background:#DBEAFE; color:var(--c, #1F5AA8); border:3px dashed var(--c, #1F5AA8); }
   .md-pin.sel { transform:scale(1.2); box-shadow:0 0 0 4px #FACC15, 0 3px 9px rgba(15,23,42,.45); }
   .md-pin.mini { width:38px; height:38px; flex:none; font-size:16px; box-shadow:none; border-width:2px; transition:none; }
+  .md-pin { position:relative; }
+  .md-x { position:absolute; top:-8px; right:-9px; min-width:22px; height:22px; padding:0 5px; box-sizing:border-box;
+    border-radius:999px; background:#0F172A; color:#fff; border:2px solid #fff; font-size:12px; font-weight:800; line-height:18px; text-align:center; }
   .md-yo { width:22px; height:22px; border-radius:50%; background:#2563EB; border:4px solid #fff; box-sizing:border-box;
     box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(15,23,42,.4); }
 </style>
@@ -734,8 +736,8 @@
   <header>
     <div class="hdr-row">
       <div class="hdr-txt">
-        <h1>🚚 Entregas — Destape Rápido</h1>
-        <div class="sub"><span id="pend-count"><span class="skel skel-n"></span></span> pendiente(s) · <span id="hdr-act">Cargando…</span></div>
+        <h1>🚚 Entregas</h1>
+        <div class="sub"><span id="pend-count"><span class="skel skel-n"></span></span> <span id="pend-pal">pendientes</span> · <span id="hdr-act">Cargando…</span></div>
         <div class="sub ganado" id="ganado-total">💰 <span class="skel skel-w"></span></div>
       </div>
       <button type="button" id="hdr-pub" class="hdr-pub" hidden aria-label="Ver el desglose de la publicidad">
@@ -1434,56 +1436,49 @@
       return q ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(q) : '';
     }
 
-    function chip(c) {
-      var emoji = (ZONAS[c.geo.zona] || {}).emoji || '📍';
+    // (30-nov-2026, más simple a pedido de Alejandro) Cada parada es UNA fila de la ruta: su número en el orden del
+    // día, la comuna, quién y cuántos baños. Toda la fila lleva a Maps (antes era un 📍 suelto que se iba de línea).
+    // Sin los dibujos de zona (🧭 parecía un botón) ni una caja gris por parada.
+    var num = 0;
+    function fila(c, km) {
+      num += 1;
       var quien = '';
-      if (c.clientes && c.clientes.length === 1 && c.clientes[0]) {
-        quien = '<span class="reco-cli">· ' + escapeHtml(recorta(c.clientes[0])) + '</span>';
-      } else if (c.clientes && c.clientes.length > 1) {
-        quien = '<span class="reco-cli">· ' + c.clientes.length + ' clientes</span>';
-      }
-      var marca = c.done ? '✓ ' : '';
-      var pin = (!c.done && pinUrl(c))
-        ? '<a class="reco-pin" href="' + pinUrl(c) + '" target="_blank" rel="noopener" title="Ver / ir a esta dirección">📍</a>'
-        : '';
-      return '<span class="reco-stop' + (c.done ? ' hecho' : '') + '">' + marca + emoji + ' ' +
-             escapeHtml(c.geo.comuna) + ' <span class="reco-n">' + c.banos + '</span>' + quien + '</span>' + pin;
+      if (c.clientes && c.clientes.length === 1 && c.clientes[0]) { quien = recorta(c.clientes[0], 28); }
+      else if (c.clientes && c.clientes.length > 1) { quien = c.clientes.length + ' clientes'; }
+      if (km != null) { quien += (quien ? ' · ' : '') + 'a ' + Math.round(km) + ' km de la anterior'; }
+      var cuerpo = '<span class="reco-num" aria-hidden="true">' + (c.done ? '✓' : num) + '</span>' +
+        '<span class="reco-txt"><b>' + escapeHtml(c.geo.comuna) + '</b>' + (quien ? '<span class="reco-cli">' + escapeHtml(quien) + '</span>' : '') + '</span>' +
+        '<span class="reco-n">' + c.banos + (c.banos === 1 ? ' baño' : ' baños') + '</span>';
+      // varios clientes en la misma comuna: la ruta con todas sus direcciones, no solo la primera
+      var url = c.done ? '' : ((c.mapsqsPend || []).length > 1 ? buildMapsUrl([c]) : pinUrl(c));
+      var etq = 'Cómo llegar a ' + c.geo.comuna + (quien ? ', ' + quien : '') + ', ' + c.banos + (c.banos === 1 ? ' baño' : ' baños');
+      return url
+        ? '<a class="reco-stop" href="' + url + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(etq) + '">' + cuerpo + '</a>'
+        : '<div class="reco-stop' + (c.done ? ' hecho' : '') + '">' + cuerpo + '</div>';
     }
 
-    var html = '';
-    var sub = banosPend > 0
-      ? ('Faltan ' + banosPend + ' de ' + banosTot + ' baño' + (banosTot === 1 ? '' : 's'))
-      : '✅ ' + banosTot + ' baño' + (banosTot === 1 ? '' : 's') + ' entregado' + (banosTot === 1 ? '' : 's');
-    html += '<div class="reco-head"><b>🗺️ Reparto de hoy</b><span class="reco-sub">' + sub + '</span></div>';
-
-    grupos.forEach(function (g, gi) {
-      if (gi > 0) { html += '<div class="reco-sep"></div>'; } // separador simple entre paradas lejanas
+    // todo entregado: una sola línea, sin la lista tachada
+    if (banosPend <= 0) {
+      box.innerHTML = '<div class="reco-listo">✅ Hoy está todo entregado <span>· ' + banosTot + (banosTot === 1 ? ' baño' : ' baños') + '</span></div>';
+      return;
+    }
+    var html = '<div class="reco-head"><b>Reparto de hoy</b><span class="reco-sub">Faltan ' + banosPend + ' de ' +
+      banosTot + (banosTot === 1 ? ' baño' : ' baños') + '</span></div><div class="reco-lista">';
+    grupos.forEach(function (g) {
       // "Cárgalos juntos" solo si en el grupo queda MÁS DE UNA pendiente (ya entregadas no).
       var pendEnGrupo = g.paradas.filter(function (x) { return !x.stop.done; });
       var juntos = pendEnGrupo.length > 1;
       var banosG = pendEnGrupo.reduce(function (s, x) { return s + (x.stop.banos - x.stop.banosDone); }, 0);
-      var chain = '';
-      g.paradas.forEach(function (x, i) {
-        if (i > 0 && x.km != null) { chain += '<span class="reco-min">~' + Math.round(x.km) + ' km</span>'; }
-        chain += chip(x.stop);
-      });
+      var filas = g.paradas.map(function (x, i) { return fila(x.stop, i > 0 ? x.km : null); }).join('');
+      if (!juntos) { html += filas; return; }
       // Botón de Maps del GRUPO: solo las cercanas, para ver la distancia/ruta entre ellas.
-      var grupoMaps = juntos ? buildMapsUrl(pendEnGrupo.map(function (x) { return x.stop; })) : '';
-      html += '<div class="reco-grupo' + (juntos ? ' juntos' : '') + '">' +
-              (juntos ? '<div class="reco-junta">🚚 Carga estos ' + banosG + ' juntos (quedan cerca)</div>' : '') +
-              '<div class="reco-chain">' + chain + '</div>' +
-              (grupoMaps ? '<a class="reco-maps-grupo" href="' + grupoMaps + '" target="_blank" rel="noopener">🧭 Ver ruta de estos en Maps</a>' : '') +
-              '</div>';
+      var grupoMaps = buildMapsUrl(pendEnGrupo.map(function (x) { return x.stop; }));
+      html += '<div class="reco-grupo juntos"><div class="reco-junta">🚚 Carga estos ' + banosG + ' juntos, quedan cerca</div>' + filas +
+        (grupoMaps ? '<a class="reco-maps-grupo" href="' + grupoMaps + '" target="_blank" rel="noopener">Ver la ruta de estos en Maps</a>' : '') + '</div>';
     });
-
-    if (banosPend > 0) {
-      var mapsUrl = buildMapsUrl(pendientes); // la ruta a Maps es solo lo que FALTA
-      if (mapsUrl) {
-        html += '<a class="reco-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">🧭 Abrir ruta en Maps</a>';
-      }
-    } else {
-      html += '<div class="reco-todo">🎉 ¡Todo lo de hoy entregado!</div>';
-    }
+    html += '</div>';
+    var mapsUrl = buildMapsUrl(pendientes); // la ruta a Maps es solo lo que FALTA
+    if (mapsUrl) { html += '<a class="reco-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">🧭 Abrir la ruta en Maps</a>'; }
     box.innerHTML = html;
   }
 
@@ -2102,6 +2097,8 @@
     if (el) { el.innerHTML = '💰 <b>' + clp(llevan) + '</b> <span class="proy">/ ' + clp(total) + ' si se cobra todo</span>'; }
     var pc = document.getElementById('pend-count');
     if (pc) { pc.textContent = pend; }
+    var pp = document.getElementById('pend-pal');
+    if (pp) { pp.textContent = pend === 1 ? 'pendiente' : 'pendientes'; }
     setHeaderH(); // el alto del header cambia con la línea de "ganado"
     // la vista del mes sale del mismo cálculo: se repinta junto con él si está a la vista
     // (15-nov); si no, se pinta al abrirla (irAVista siempre la repinta)
@@ -2998,7 +2995,9 @@
   /** El punto: el número es cuántos baños van ahí (✓ si ya se entregó, 🧽 si es una limpieza o un retiro). */
   function mdPinHtml(it, p, extra) {
     var c = it.m.tipo === 'bano' ? (MD_COLOR[it.est] || '#1F5AA8') : '#7C3AED';
-    var adentro = mdHecho(it) ? '✓' : (it.m.tipo === 'bano' ? String(it.m.banos || 1) : '🧽');
+    // (30-nov-2026) un 🚽 se entiende solo, un «1» parecía «parada 1»; si van varios, un globito con cuántos
+    var n = it.m.banos || 1;
+    var adentro = mdHecho(it) ? '✓' : (it.m.tipo === 'bano' ? '🚽' + (n > 1 ? '<span class="md-x">' + n + '</span>' : '') : '🧽');
     return '<div class="md-pin' + (p && p.aprox ? ' aprox' : '') + (extra || '') + '" style="--c:' + c + '" aria-hidden="true">' + adentro + '</div>';
   }
 
@@ -3149,7 +3148,8 @@
       tot += it.m.banos || 1;
       if (mdHecho(it)) { hechos += it.m.banos || 1; }
     });
-    var fecha = encabezadoFecha(MD.dia), rel = diaRelativo(MD.dia);
+    // en una línea en el celular: «Mañana, martes 1 dic»
+    var fecha = encabezadoFecha(MD.dia).replace(/ de (\S{3})\S*$/, ' $1'), rel = diaRelativo(MD.dia);
     fecha = fecha.charAt(0).toLowerCase() + fecha.slice(1);
     el.querySelector('#md-titulo').textContent = rel === 'mañana' ? 'Mañana, ' + fecha : rel === 'hoy' ? 'Hoy, ' + fecha : fecha.charAt(0).toUpperCase() + fecha.slice(1);
     el.querySelector('.md-cab p').textContent = !n ? 'No quedan entregas para este día'
@@ -3157,7 +3157,7 @@
   }
   function mdActualizado() {
     if (MD.sinSenal) { return 'Sin señal. Se ve lo último que cargó la página.'; }
-    return (MD.fresco ? 'Al día a las ' + horaCorta(MD.fresco.at) + '. Se actualiza solo. ' : '') + 'Toca un punto o un nombre para ver la entrega.';
+    return 'Toca un punto para ver la entrega.';
   }
   function mdPintarPanel() {
     var panel = document.querySelector('#mapa-dia .md-panel');
@@ -3174,7 +3174,8 @@
     panel.innerHTML = '<div class="md-acciones">' +
       (ruta ? '<a class="md-btn azul" href="' + escapeHtml(ruta) + '" target="_blank" rel="noopener">🧭 Ruta en Maps</a>' : '') +
       '<button type="button" class="md-btn" data-md="yo">📍 Dónde estoy</button></div>' +
-      '<p class="md-act' + (MD.sinSenal ? ' ojo' : '') + '">' + escapeHtml(mdActualizado()) + '</p>' +
+      '<p class="md-act' + (MD.sinSenal ? ' ojo' : '') + '">' + escapeHtml(mdActualizado()) +
+      (MD.orden.some(function (x) { return x.geo && x.geo.aprox; }) ? ' Con borde punteado, la dirección es aproximada.' : '') + '</p>' +
       (MD.orden.map(function (x) { return mdFilaHtml(x.it, x.geo); }).join('') || '<p class="md-act">No quedan entregas para este día.</p>');
   }
   function mdFilaHtml(it, p) {

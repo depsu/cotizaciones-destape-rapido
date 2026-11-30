@@ -204,6 +204,13 @@ Helpers en JS: `entregadoDe(id)`, `cobradoDe(id)`, `estadoDe(id)`. La comisión 
   la ficha (`coordenadas` o `maps_url` con `?q=lat,lng` / `!3d…!4d…`, nunca el `@` de la pantalla) o el centro de la
   comuna. Leaflet 1.9.4 de cdnjs con SRI, se carga solo al abrir; sin señal la lista funciona igual. Prueba sin
   navegador: `tests/probar-mapa-dia.cjs`.
+- **Más simple arriba (30-nov-2026, pedido de Alejandro: «siento que son muchas cosas»)**: el **Reparto de hoy**
+  (las dos páginas) es una lista de la ruta, una fila por parada con su número, comuna, cliente y baños, y toda la fila
+  abre Maps (varias direcciones en la misma comuna, la ruta con todas). Todo entregado = una sola línea. En la **vista
+  nueva** la cabecera queda en 5 líneas (título con la píldora de publicidad, «Hoy N de M · N pendientes», período y
+  hora, la cifra cobrada que abre el Mes, la barra y una línea con por cobrar y perdidos), las pestañas
+  Entregas/Comisión/Mes son un selector liviano sin dibujos y «Ver completadas» es un enlace. Los elementos con id
+  (`pend-count`, `pend-pal`, `hdr-act`, `ganado-total`) son los mismos, solo cambian de lugar en `nuevoIniciar`.
 
 **Vista Comisión** (pestaña 💰):
 - Total "Te deben", "Por cobrar", y **"Mis pagos recibidos" agrupados por pago** (Pago 1, Pago 2… por `pagada_at`) con botón **📷 Ver transferencia** (foto manual).
