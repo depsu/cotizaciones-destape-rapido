@@ -763,6 +763,8 @@
   .nv-l.per::before { background:#EF4444; }
   .nv-l.amar::before { background:#FACC15; }
   .nv-l.verde::before { background:#4ADE80; }
+  .nv-leyenda.col { flex-direction:column; gap:3px; }
+  .nv-total { padding-left:15px; color:#CBD5E1; font-size:14px; font-weight:600; }
   .nv-men-resumen { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:12px 14px; margin:2px 0 12px; }
   .nv-men-resumen p { margin:0; font-size:15px; line-height:1.4; }
   .nv-men-resumen p + p { margin-top:8px; }
@@ -3976,6 +3978,7 @@
     var ley = document.getElementById('nv-leyenda') || { innerHTML: '' };
     if (chip) { chip.innerHTML = escapeHtml(NV_NOMBRE[NV.periodo]) + ' <span aria-hidden="true">▾</span>'; }
     el.classList.toggle('nv-sin-ir', NV.periodo === 'mensuales');
+    if (ley.classList) { ley.classList.toggle('col', NV.periodo === 'mensuales'); }
     if (NV.periodo === 'mensuales') {
       var m = NV.men;
       if (!m) {
@@ -3987,8 +3990,10 @@
         // (30-nov-2026, Alejandro: «esos 7 millones y esos 3 millones, ¿qué diferencia son? no se entiende») la cifra
         // grande es lo de los arriendos vigentes; lo amarillo, los que se acabaron sin que nadie anotara si siguen
         el.innerHTML = '<b>' + clp(m.act.m) + '</b> <span class="nv-que">al mes</span>';
+        // (30-nov-2026, Alejandro) una cifra por línea, y bajo los vigentes, en gris, el total si siguen todos los por confirmar
         ley.innerHTML = '<span class="nv-l verde">' + nvBanos(m.act.b) + ' vigentes' + (NV.cinco ? ' · tu 5% ' + clp(m.act.c) : '') + '</span>' +
-          (m.rev.n ? '<span class="nv-l amar">' + clp(m.rev.m) + ' por confirmar (' + m.rev.n + ')</span>' : '');
+          (m.rev.n ? '<span class="nv-total">Si siguen los por confirmar, ' + clp(m.act.m + m.rev.m) + '</span>' +
+            '<span class="nv-l amar">' + clp(m.rev.m) + ' por confirmar (' + m.rev.n + ')</span>' : '');
       }
       if (hoyEl) { hoyEl.innerHTML = ''; }
       return;
@@ -4132,7 +4137,7 @@
     var h = '<div class="nv-men-resumen"><p><b>' + clp(m.act.m) + ' al mes</b> pagan los ' + m.act.n + (m.act.n === 1 ? ' arriendo vigente' : ' arriendos vigentes') +
       ' (' + nvBanos(m.act.b) + ').</p><p class="suave">Es lo que paga cada uno al mes, sin el flete. El primer mes pagan además el flete, que se cobra una sola vez.</p>' +
       (m.rev.n ? '<p class="amar"><b>' + m.rev.n + (m.rev.n === 1 ? ' arriendo terminó' : ' arriendos terminaron') + '</b> y nadie anotó si siguen. Si siguen, son ' +
-        clp(m.rev.m) + ' más al mes.</p>' : '') + '</div>';
+        clp(m.rev.m) + ' más al mes, en total ' + clp(m.act.m + m.rev.m) + '.</p>' : '') + '</div>';
     if (m.rev.n) {
       h += '<div class="nv-men-ver" role="tablist">' +
         '<button type="button" role="tab" data-men="act" aria-selected="' + (ver === 'act') + '" class="' + (ver === 'act' ? 'on' : '') + '">Vigentes · ' + m.act.n + '</button>' +
