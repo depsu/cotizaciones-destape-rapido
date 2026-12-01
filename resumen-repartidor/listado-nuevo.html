@@ -284,6 +284,16 @@
     background:var(--azul); color:#fff; font-weight:800; font-size:15px; border-radius:12px; text-decoration:none; }
   .reco-maps:active { filter:brightness(.95); }
   .reco-listo { margin-top:8px; font-size:15px; font-weight:800; color:#166534; }
+  .reco-plata { margin:6px 0 8px; }
+  .reco-barra { height:10px; border-radius:5px; background:#E2E8F0; overflow:hidden; }
+  .reco-barra i { display:block; height:100%; background:#16A34A; border-radius:5px; transition:width .4s ease; }
+  .reco-plata-t { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; margin-top:6px; font-size:14px; font-weight:700;
+    color:#475569; font-variant-numeric:tabular-nums; }
+  .reco-plata-t .ok { color:#15803D; }
+  .reco-botones { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .reco-botones > :only-child { grid-column:1 / -1; }
+  .reco-botones .reco-maps { margin-top:0; padding:10px 8px; }
+  .reco-maps.sec { background:#EFF6FF; color:var(--azul); border:1.5px solid #93C5FD; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer; }
   /* Botón "Ver completadas / Volver": al estar en modo, queda fijo abajo y te sigue */
   .ver-anteriores.modo-activo { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
     width:calc(100% - 24px); max-width:536px; z-index:30; background:var(--azul); color:#fff;
@@ -725,6 +735,8 @@
   .md-pin.aprox { background:#DBEAFE; color:var(--c, #1F5AA8); border:3px dashed var(--c, #1F5AA8); }
   .md-pin.sel { transform:scale(1.2); box-shadow:0 0 0 4px #FACC15, 0 3px 9px rgba(15,23,42,.45); }
   .md-pin.mini { width:38px; height:38px; flex:none; font-size:16px; box-shadow:none; border-width:2px; transition:none; }
+  .md-pin.hecho:not(.sel) { opacity:.75; }
+  .md-fila.hecha .md-fila-t b, .md-fila.hecha .md-fila-t span { text-decoration:line-through; text-decoration-color:#16A34A; text-decoration-thickness:2px; color:#64748B; }
   .md-pin { position:relative; }
   .md-x { position:absolute; top:-8px; right:-9px; min-width:22px; height:22px; padding:0 5px; box-sizing:border-box;
     border-radius:999px; background:#0F172A; color:#fff; border:2px solid #fff; font-size:12px; font-weight:800; line-height:18px; text-align:center; }
@@ -1500,6 +1512,8 @@
     // vez sobre todas, así no se reordena cuando el repartidor va marcando en ruta.
     var comunas = {}; // comuna -> {geo, banos, banosDone, clientes[], mapsqsPend[], done}
     var banosTot = 0, banosDone = 0;
+    // (1-dic-2026, Alejandro) la plata del día: lo entregado ya suma, lo que falta entregar es el resto
+    var plataTot = 0, plataLista = 0;
     Object.keys(META).forEach(function (id) {
       var m = META[id];
       if (!m || m.tipo !== 'bano') return;
@@ -1509,8 +1523,9 @@
       var b = m.banos || 1;
       var c = comunas[g.comuna] || (comunas[g.comuna] = { geo: g, banos: 0, banosDone: 0, clientes: [], mapsqsPend: [] });
       c.banos += b; banosTot += b;
+      plataTot += m.monto || 0;
       if (g.cliente) { c.clientes.push(g.cliente); }
-      if (entregadoDe(id)) { c.banosDone += b; banosDone += b; }
+      if (entregadoDe(id)) { c.banosDone += b; banosDone += b; plataLista += m.monto || 0; }
       else if (g.mapsq) { c.mapsqsPend.push(g.mapsq); }
     });
 
@@ -1568,7 +1583,15 @@
     // también cuando ya está todo: la lista se ve entera, tachada, con «¡Todo lo de hoy entregado!» abajo
     var bn = function (n) { return n + (n === 1 ? ' baño' : ' baños'); };
     var html = '<div class="reco-head"><b>Reparto de hoy</b><span class="reco-sub">' + (banosPend > 0 ? 'Faltan ' + banosPend + ' de ' + bn(banosTot)
-      : '✅ ' + bn(banosTot) + (banosTot === 1 ? ' entregado' : ' entregados')) + '</span></div><div class="reco-lista">';
+      : '✅ ' + bn(banosTot) + (banosTot === 1 ? ' entregado' : ' entregados')) + '</span></div>';
+    if (plataTot > 0) {
+      var pct = Math.round(100 * plataLista / plataTot);
+      html += '<div class="reco-plata" role="img" aria-label="' + clp(plataLista) + ' entregado de ' + clp(plataTot) + ' del día">' +
+        '<div class="reco-barra"><i style="width:' + pct + '%"></i></div><div class="reco-plata-t">' +
+        '<span class="ok">' + clp(plataLista) + ' entregado</span>' +
+        (plataTot > plataLista ? '<span>' + clp(plataTot - plataLista) + ' por entregar</span>' : '') + '</div></div>';
+    }
+    html += '<div class="reco-lista">';
     grupos.forEach(function (g) {
       // "Cárgalos juntos" solo si en el grupo queda MÁS DE UNA pendiente (ya entregadas no).
       var pendEnGrupo = g.paradas.filter(function (x) { return !x.stop.done; });
@@ -1583,8 +1606,11 @@
     });
     html += '</div>';
     var mapsUrl = banosPend > 0 ? buildMapsUrl(pendientes) : ''; // la ruta a Maps es solo lo que FALTA
-    if (mapsUrl) { html += '<a class="reco-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">🧭 Abrir la ruta en Maps</a>'; }
     if (banosPend <= 0) { html += '<div class="reco-listo">🎉 ¡Todo lo de hoy entregado!</div>'; }
+    // (1-dic-2026, Alejandro) dos botones: la ruta en Google Maps y el mapa del día de la página (lo entregado en verde)
+    html += '<div class="reco-botones">' +
+      (mapsUrl ? '<a class="reco-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">🧭 Ruta en Maps</a>' : '') +
+      '<button type="button" class="reco-maps sec" data-md-dia="' + hoy + '">🗺️ Ver en el mapa</button></div>';
     box.innerHTML = html;
   }
 
@@ -3106,7 +3132,7 @@
     // (30-nov-2026) un 🚽 se entiende solo, un «1» parecía «parada 1»; si van varios, un globito con cuántos
     var n = it.m.banos || 1;
     var adentro = mdHecho(it) ? '✓' : (it.m.tipo === 'bano' ? '🚽' + (n > 1 ? '<span class="md-x">' + n + '</span>' : '') : '🧽');
-    return '<div class="md-pin' + (p && p.aprox ? ' aprox' : '') + (extra || '') + '" style="--c:' + c + '" aria-hidden="true">' + adentro + '</div>';
+    return '<div class="md-pin' + (p && p.aprox ? ' aprox' : '') + (mdHecho(it) ? ' hecho' : '') + (extra || '') + '" style="--c:' + c + '" aria-hidden="true">' + adentro + '</div>';
   }
 
   // ── el botón, bajo el encabezado del día ──
@@ -3294,7 +3320,7 @@
   }
   function mdFilaHtml(it, p) {
     var e = mdEstado(it), info = mdDeTarjeta(it), comuna = geoDeData(it.d).comuna;
-    return '<button type="button" class="md-fila" data-md-id="' + escapeHtml(it.id) + '">' + mdPinHtml(it, p && p.lat != null ? p : null, ' mini') +
+    return '<button type="button" class="md-fila' + (mdHecho(it) ? ' hecha' : '') + '" data-md-id="' + escapeHtml(it.id) + '">' + mdPinHtml(it, p && p.lat != null ? p : null, ' mini') +
       '<span class="md-fila-t"><b>' + escapeHtml(it.d.cliente || 'Sin nombre') + '</b><span>' + escapeHtml(info.servicio) + ' · ' +
       escapeHtml(comuna !== 'Sin comuna' ? comuna : info.dir) + '</span></span>' +
       '<span class="md-fila-e" style="color:' + e.color + ';background:' + e.fondo + '">' + escapeHtml(e.txt) + '</span></button>';
@@ -3529,7 +3555,7 @@
   }
 
   document.addEventListener('click', function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest('.md-abrir') : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-md-dia]') : null;
     if (b) { mdAbrir(b.getAttribute('data-md-dia')); }
   });
   document.addEventListener('keydown', function (ev) { if (MD.abierto && ev.key === 'Escape') { mdCerrar(); } });
