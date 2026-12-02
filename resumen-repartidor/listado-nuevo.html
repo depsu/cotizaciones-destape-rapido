@@ -647,8 +647,14 @@
   .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex;
     align-items:flex-end; justify-content:center; z-index:50; }
   .modal { background:#fff; width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:20px 18px;
-    max-height:92vh; overflow:auto; box-shadow:0 -4px 24px rgba(15,23,42,.25); }
+    max-height:92vh; overflow:auto; box-shadow:0 -4px 24px rgba(15,23,42,.25);
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .modal h3 { margin:0 0 4px; font-size:19px; }
+  /* (2-dic-2026) la ✕ queda pegada arriba: con la tabla día por día el «Cerrar» quedaba muy abajo
+     y en el celular no había cómo salir. */
+  .modal-x { position:sticky; top:-20px; float:right; margin:-8px -6px 0 8px; width:44px; height:44px;
+    border-radius:50%; border:1px solid var(--linea); background:#fff; color:var(--tinta); font-size:20px;
+    line-height:1; cursor:pointer; z-index:2; box-shadow:0 2px 8px rgba(15,23,42,.12); }
   .modal-sub { margin:0 0 8px; font-size:13px; color:var(--gris); }
   .bank { background:#F8FAFC; border:1px solid var(--linea); border-radius:12px; padding:10px 14px; margin:10px 0; font-size:14px; }
   .bank-row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; }
@@ -2344,7 +2350,7 @@
     var tot = pend.reduce(function (t, id) { return t + (Number(PUB[id].monto) || 0); }, 0);
     var bg = document.createElement('div');
     bg.className = 'modal-bg';
-    bg.innerHTML = '<div class="modal"><h3>📣 Publicidad</h3>'
+    bg.innerHTML = '<div class="modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button><h3>📣 Publicidad</h3>'
       + '<p class="modal-sub">Alejandro paga los avisos que traen clientes; a ti te toca una parte. '
       + (pend.length ? 'Pendiente por pagar: <b>' + clp(tot) + '</b>.' : 'Estás al día. ✓') + '</p>'
       + ids.map(function (id) { return bloquePub(id, true); }).join('')
@@ -2353,6 +2359,7 @@
     function cerrar() { if (document.body.contains(bg)) { document.body.removeChild(bg); } }
     bg.addEventListener('click', function (ev) { if (ev.target === bg) { cerrar(); } });
     bg.querySelector('.cancelar').addEventListener('click', cerrar);
+    bg.querySelector('.modal-x').addEventListener('click', cerrar);
     bg.querySelectorAll('.pub-ir').forEach(function (b) {
       b.addEventListener('click', function () {
         comDesel.delete('pub:' + b.getAttribute('data-id')); saveSel();
@@ -2389,7 +2396,7 @@
       ? '<div class="info-reag">⚠ Reagendada: de ' + fechaLarga(fOrig) + ' a ' + fechaLarga(fAct) + '</div>' : '';
     var bg = document.createElement('div');
     bg.className = 'modal-bg';
-    bg.innerHTML = '<div class="modal"><h3>' + escapeHtml(m.cliente || 'Cliente') + '</h3>'
+    bg.innerHTML = '<div class="modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button><h3>' + escapeHtml(m.cliente || 'Cliente') + '</h3>'
       + '<div class="modal-sub">Estado: ' + estLbl + ' · Entrega: ' + fechaLarga(fAct || fOrig) + '</div>'
       + reag
       + '<div class="info-clon" data-info-id="' + escapeHtml(id) + '">' + detalle + '</div>'
@@ -2397,6 +2404,7 @@
     document.body.appendChild(bg);
     bg.addEventListener('click', function (ev) { if (ev.target === bg) { document.body.removeChild(bg); } });
     bg.querySelector('.cancelar').addEventListener('click', function () { document.body.removeChild(bg); });
+    bg.querySelector('.modal-x').addEventListener('click', function () { document.body.removeChild(bg); });
   }
 
   // Modal con la foto del comprobante de un pago (la sube Alejandro manual).
