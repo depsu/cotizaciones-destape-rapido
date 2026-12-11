@@ -120,7 +120,9 @@ const conNota = lista.filas.filter((f) => !/Canceló con el bot|Se sacó de la l
 ok(conNota.every((f) => f.motivo.length > 3), `las que tienen nota la muestran como motivo (${conNota.length})`);
 ok(lista.filas.some((f) => /Canceló con el bot/.test(f.motivo)) && lista.filas.some((f) => /Se sacó de la lista/.test(f.motivo)), "los dos orígenes: lo que sacó el bot y lo que se sacó desde la página");
 ok(lista.filas.every((f) => /\$[\d.]+/.test(f.monto)) && !lista.filas.some((f) => /undefined|NaN|null|\[object/.test(f.texto)), "cada uno con su monto, sin undefined ni NaN");
-ok(lista.meses.length >= 2 && /^Nov 2026/i.test(lista.meses[0]), "agrupados por mes, lo más nuevo arriba: " + lista.meses.slice(0, 3).join(" | "));
+// (11-dic-2026) antes decía fijo «Nov 2026»: ahora revisa que vayan del mes más nuevo al más viejo
+const MES_N = (t) => { const m = /^(\w{3})\w* (\d{4})/i.exec(t) || []; return Number(m[2]) * 12 + ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"].indexOf(String(m[1]).toLowerCase()); };
+ok(lista.meses.length >= 2 && lista.meses.every((m, i) => i === 0 || MES_N(lista.meses[i - 1]) > MES_N(m)), "agrupados por mes, lo más nuevo arriba: " + lista.meses.slice(0, 3).join(" | "));
 ok(!lista.filas.some((f) => /[;«»~]/.test(f.motivo)), "los motivos sin ; « » ~");
 
 // ── 2 · el mes: las cifras de siempre no cambian, los perdidos van aparte al final ──
@@ -148,15 +150,32 @@ const antes = await s.page.evaluate(() => Number((document.querySelector(".ver-p
 const sacada = await s.page.evaluate(async () => {
   const c = [...document.querySelectorAll(".card-wrap[data-id]")].find((x) => x.offsetParent !== null && x.querySelector(".btn-eliminar"));
   if (!c) return null;
+  // (11-dic-2026) «Sacar de la lista» pide el motivo en una ventana
   c.querySelector(".btn-eliminar").click();
   await new Promise((r) => setTimeout(r, 150));
-  const si = [...c.querySelectorAll("button")].find((b) => /^(Sí|Si|Eliminar)/i.test(b.textContent.trim()));
-  if (si) si.click();
-  return c.getAttribute("data-id");
+  const m = document.querySelector(".sacar-modal");
+  if (!m) return null;
+  const ok0 = m.querySelector(".sacar-ok").disabled;
+  m.querySelector('.sacar-op[data-k="cancelo"]').click();
+  m.querySelector("#sacar-c").value = "Arrendó con otra empresa";
+  m.querySelector(".sacar-ok").click();
+  return { id: c.getAttribute("data-id"), sinMotivoBloquea: ok0 };
 });
 await s.page.waitForTimeout(1200);
 const despues = await s.page.evaluate(() => Number((document.querySelector(".ver-perdidos").textContent.match(/\((\d+)\)/) || [])[1]));
-ok(!!sacada && despues === antes + 1, `sacar una tarjeta (${sacada}) la suma al tiro: ${antes} → ${despues}`);
+ok(!!sacada && sacada.sinMotivoBloquea, "sin motivo elegido no deja sacarla");
+ok(!!sacada && despues === antes + 1, `sacar una tarjeta (${sacada && sacada.id}) la suma al tiro: ${antes} → ${despues}`);
+const motivo = await s.page.evaluate(async (id) => {
+  document.querySelector(".ver-perdidos").click(); await new Promise((r) => setTimeout(r, 200));
+  const v = document.querySelector(`[data-volver="${id}"]`);
+  return { txt: v ? v.closest(".perd-item").querySelector(".perd-motivo").textContent : "", hayVolver: !!v, toast: !!document.querySelector(".deshacer-toast button") };
+}, sacada && sacada.id);
+ok(/Canceló\. Arrendó con otra empresa/.test(motivo.txt), `el motivo queda a la vista: «${motivo.txt}»`);
+ok(motivo.toast, "sale el aviso con Deshacer");
+await s.page.evaluate(() => document.querySelector(".deshacer-toast button").click());
+await s.page.waitForTimeout(600);
+const tras = await s.page.evaluate((id) => ({ n: Number(((document.querySelector(".ver-perdidos") || {}).textContent || "").match(/\((\d+)\)/)?.[1] || 0), visible: !!document.querySelector(`.card-wrap[data-id="${id}"]:not(.oculto-eliminado)`) }), sacada && sacada.id);
+ok(tras.n === antes && tras.visible, `Deshacer la devuelve a la lista (${tras.n})`);
 ok(s.escrituras.length >= 1 && s.escrituras.every((e) => /entrega_estado/.test(e)), "esa escritura (interceptada) es la de siempre a entrega_estado", s.escrituras);
 
 // ── 4 · la página del relevo solo ve los suyos ───────────────────────────────────
