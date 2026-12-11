@@ -759,7 +759,7 @@
   .md-yo { width:22px; height:22px; border-radius:50%; background:#2563EB; border:4px solid #fff; box-sizing:border-box;
     box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(15,23,42,.4); }
   /* ===== VISTA PREVIA: página única del repartidor (24-nov-2026). Solo en listado-nuevo.html ===== */
-  body.nv { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  body.nv { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
   /* (30-nov-2026) cabecera más simple («siento que son muchas cosas»): ver nuevoIniciar y nuevoGanado */
   body.nv .hdr-row { position:relative; display:block; }
   body.nv .hdr-row h1 { padding-right:120px; }
@@ -823,15 +823,17 @@
      Los mismos de la app del equipo: Entregas, Limpiezas y retiros, Baños en terreno y Mapa */
   .nv-nav { position:fixed; left:0; right:0; bottom:0; z-index:25; display:grid; grid-template-columns:repeat(4,1fr);
     background:#fff; border-top:1px solid #CBD5E1; box-shadow:0 -2px 12px rgba(15,23,42,.07); padding-bottom:env(safe-area-inset-bottom); }
-  .nv-nav a { min-height:56px; display:flex; align-items:center; justify-content:center; color:#64748B; text-decoration:none; }
-  .nv-nav .ico { width:36px; height:36px; }
+  .nv-nav a { min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#64748B; text-decoration:none; }
+  .nv-nav .ico { width:32px; height:32px; }
+  .nv-nav .nv-t { display:block; margin-top:2px; font-size:11.5px; font-weight:700; line-height:1.1; color:#64748B; white-space:nowrap; }
+  .nv-nav a.on .nv-t { color:var(--azul); }
   .nv-nav a:not(.on) .ico-color { opacity:.6; filter:saturate(.75); }
   .nv-nav .ico .ib { fill:var(--ico,#1E5AA8); stroke:#fff; stroke-width:1.6; }
   .nv-nav .ico .is { stroke:#fff; fill:none; }
   .nv-nav .ico .isf { fill:#fff; stroke:none; }
   .nv-nav a.on { color:var(--ico,var(--azul)); background:#EFF6FF; box-shadow:inset 0 3px 0 var(--ico,var(--azul)); }
-  body.nv .barra-pagar { bottom:calc(60px + env(safe-area-inset-bottom)); }
-  body.nv .ver-anteriores.modo-activo { bottom:calc(72px + env(safe-area-inset-bottom)); }
+  body.nv .barra-pagar { bottom:calc(66px + env(safe-area-inset-bottom)); }
+  body.nv .ver-anteriores.modo-activo { bottom:calc(78px + env(safe-area-inset-bottom)); }
   body.nv .modo-titulo { bottom:150px; }
   .nv-velo { position:fixed; inset:0; z-index:60; background:rgba(15,23,42,.55); display:flex; align-items:flex-end; }
   .nv-hoja { width:100%; max-width:560px; margin:0 auto; background:#fff; border-radius:18px 18px 0 0; box-sizing:border-box;
@@ -4329,10 +4331,10 @@
     nav.className = 'nv-nav';
     nav.setAttribute('aria-label', 'Secciones');
     // solo el dibujo a color, el nombre va en aria-label y title (los mismos de la app del equipo, comun.js ICONOS_COLOR)
-    nav.innerHTML = '<a class="on" href="#" data-nv="entregas" aria-current="page" aria-label="Entregas" title="Entregas"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M1 20h2V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10h5l5 2 3 4v4h-3a4 4 0 0 1-8 0h-9a4 4 0 0 1-8 0H1z"/><path fill="#60A5FA" d="M5 8h11v12H5z"/><path fill="#2563EB" d="M3 20h20l4 2 2 3v1H3z"/><path fill="#1E293B" d="M7 10h7v10H7z"/><path fill="#93C5FD" d="M8 11h5v9H8z"/><path fill="#1E293B" d="M9 12h3v1H9zm3 3h1v2h-1z"/><circle fill="#1E293B" cx="7" cy="27" r="3"/><circle fill="#1E293B" cx="24" cy="27" r="3"/><circle fill="#FFFFFF" cx="7" cy="27" r="1"/><circle fill="#FFFFFF" cx="24" cy="27" r="1"/><path fill="#FFFFFF" d="M20 21h3l2 2h-5z"/><path fill="#2563EB" d="M20 3h7V1l4 4-4 4V7h-7z"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#hoy" aria-label="Limpiezas y retiros" title="Limpiezas y retiros"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M5 4h6a5 5 0 0 1 10 0h6v26H5z"/><path fill="#FDBA74" d="M7 6h18v22H7z"/><path fill="#EA580C" d="M11 5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v3H11z"/><path fill="#1E293B" d="M10 11h3v3h-3zm5 1h7v2h-7zm-5 5h3v3h-3zm5 1h4v2h-4z"/><path fill="#EA580C" d="m12 23 3 3 8-9 2 2-10 11-5-5z"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#clientes" aria-label="Baños en terreno" title="Baños en terreno"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#16A34A" d="M16 31S5 22 5 14a11 11 0 0 1 22 0c0 8-11 17-11 17z"/><path fill="#1E293B" d="M9 8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14H9z"/><path fill="#86EFAC" d="M11 8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v12H11z"/><path fill="#16A34A" d="M13 9h6v11h-6z"/><path fill="#FFFFFF" d="M14 10h4v1h-4zm0 2h4v1h-4zm3 3h1v2h-1z"/><path fill="#FFFFFF" d="M14 24h4l-2 3z"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#mapa" aria-label="Mapa" title="Mapa"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="m1 6 9-4 10 4 11-4v24l-11 4-10-4-9 4z"/><path fill="#86EFAC" d="m3 8 6-3v19l-6 3z"/><path fill="#FDE047" d="m11 5 8 3v19l-8-3z"/><path fill="#60A5FA" d="m21 8 8-3v19l-8 3z"/><path fill="#DC2626" d="M23 1a7 7 0 0 0-7 7c0 5 7 12 7 12s7-7 7-12a7 7 0 0 0-7-7z"/><circle fill="#FFFFFF" cx="23" cy="8" r="2.5"/></svg></a>';
+    nav.innerHTML = '<a class="on" href="#" data-nv="entregas" aria-current="page" aria-label="Entregas" title="Entregas"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M1 20h2V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10h5l5 2 3 4v4h-3a4 4 0 0 1-8 0h-9a4 4 0 0 1-8 0H1z"/><path fill="#60A5FA" d="M5 8h11v12H5z"/><path fill="#2563EB" d="M3 20h20l4 2 2 3v1H3z"/><path fill="#1E293B" d="M7 10h7v10H7z"/><path fill="#93C5FD" d="M8 11h5v9H8z"/><path fill="#1E293B" d="M9 12h3v1H9zm3 3h1v2h-1z"/><circle fill="#1E293B" cx="7" cy="27" r="3"/><circle fill="#1E293B" cx="24" cy="27" r="3"/><circle fill="#FFFFFF" cx="7" cy="27" r="1"/><circle fill="#FFFFFF" cx="24" cy="27" r="1"/><path fill="#FFFFFF" d="M20 21h3l2 2h-5z"/><path fill="#2563EB" d="M20 3h7V1l4 4-4 4V7h-7z"/></svg><small class="nv-t">Entregas</small></a>' +
+      '<a href="' + nvBase() + 'nuevo/#hoy" aria-label="Limpiezas y retiros" title="Limpiezas y retiros"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M5 4h6a5 5 0 0 1 10 0h6v26H5z"/><path fill="#FDBA74" d="M7 6h18v22H7z"/><path fill="#EA580C" d="M11 5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v3H11z"/><path fill="#1E293B" d="M10 11h3v3h-3zm5 1h7v2h-7zm-5 5h3v3h-3zm5 1h4v2h-4z"/><path fill="#EA580C" d="m12 23 3 3 8-9 2 2-10 11-5-5z"/></svg><small class="nv-t">Limpiar y retirar</small></a>' +
+      '<a href="' + nvBase() + 'nuevo/#clientes" aria-label="Baños en terreno" title="Baños en terreno"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#16A34A" d="M16 31S5 22 5 14a11 11 0 0 1 22 0c0 8-11 17-11 17z"/><path fill="#1E293B" d="M9 8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14H9z"/><path fill="#86EFAC" d="M11 8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v12H11z"/><path fill="#16A34A" d="M13 9h6v11h-6z"/><path fill="#FFFFFF" d="M14 10h4v1h-4zm0 2h4v1h-4zm3 3h1v2h-1z"/><path fill="#FFFFFF" d="M14 24h4l-2 3z"/></svg><small class="nv-t">Baños</small></a>' +
+      '<a href="' + nvBase() + 'nuevo/#mapa" aria-label="Mapa" title="Mapa"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="m1 6 9-4 10 4 11-4v24l-11 4-10-4-9 4z"/><path fill="#86EFAC" d="m3 8 6-3v19l-6 3z"/><path fill="#FDE047" d="m11 5 8 3v19l-8-3z"/><path fill="#60A5FA" d="m21 8 8-3v19l-8 3z"/><path fill="#DC2626" d="M23 1a7 7 0 0 0-7 7c0 5 7 12 7 12s7-7 7-12a7 7 0 0 0-7-7z"/><circle fill="#FFFFFF" cx="23" cy="8" r="2.5"/></svg><small class="nv-t">Mapa</small></a>';
     nav.querySelector('[data-nv="entregas"]').addEventListener('click', function (ev) {
       ev.preventDefault();
       if (NV.periodo === 'mensuales') { NV.periodo = NV.guardado; }
