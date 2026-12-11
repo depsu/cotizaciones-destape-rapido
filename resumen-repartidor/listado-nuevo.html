@@ -204,6 +204,7 @@
   .com-card.pub-card { background:#EFF6FF; border-color:#93C5FD; }
   .pub-card .com-monto { color:#1E40AF; }
   .pub-card.com-pagada { background:#F0FDF4; border-color:#BBF7D0; }
+  .ver-anteriores-pub { display:block; width:100%; margin:10px 0; padding:12px; border:1px solid var(--linea); border-radius:12px; background:#fff; color:var(--azul); font:inherit; font-weight:700; }
   .pub-mini { width:38px; height:50px; object-fit:cover; object-position:top; border-radius:6px; border:1px solid #BFDBFE; flex:none; background:#fff; }
   .pub-bloque { border:1px solid var(--linea); border-radius:14px; padding:12px; margin-top:12px; background:#F8FAFC; }
   .pub-bloque-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
@@ -2383,6 +2384,25 @@
       + '</tbody></table>';
   }
 
+  // (11-dic-2026, Alejandro: «en la publicidad solo salga la última y un botón que muestre las demás, porque existirá el
+  // día donde sean cientas») se ven las pendientes y la más nueva. Las demás, detrás de un botón.
+  // un solo escuchador para los botones «Ver las anteriores» (sin onclick en línea)
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.ver-anteriores-pub') : null;
+    if (!b) { return; }
+    ev.stopPropagation();
+    if (b.nextElementSibling) { b.nextElementSibling.hidden = false; }
+    b.remove();
+  }, true);
+  function pubVisibles(ids, pend) {
+    if (ids.length <= 1) { return ids.map(function (id) { return bloquePub(id, true); }).join(''); }
+    var ver = ids.filter(function (id, i) { return i === 0 || pend.indexOf(id) !== -1; });
+    var resto = ids.filter(function (id) { return ver.indexOf(id) === -1; });
+    return ver.map(function (id) { return bloquePub(id, true); }).join('')
+      + (resto.length ? '<button type="button" class="ver-anteriores-pub">Ver '
+        + (resto.length === 1 ? 'la anterior' : 'las ' + resto.length + ' anteriores') + ' ▾</button><div hidden>'
+        + resto.map(function (id) { return bloquePub(id, true); }).join('') + '</div>' : '');
+  }
   // Modal con el desglose de la publicidad (todas las rendiciones, la más nueva arriba).
   function abrirModalPublicidad(idSolo) {
     var ids = pubActivos();
@@ -2395,7 +2415,7 @@
     bg.innerHTML = '<div class="modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button><h3>📣 Publicidad</h3>'
       + '<p class="modal-sub">Alejandro paga los avisos de Google que traen clientes y a ti te toca una parte. '
       + (pend.length ? 'Pendiente por pagar: <b>' + clp(tot) + '</b>.' : 'Estás al día. ✓') + '</p>'
-      + ids.map(function (id) { return bloquePub(id, true); }).join('')
+      + pubVisibles(ids, pend)
       + '<div class="modal-acciones"><button type="button" class="btn-modal cancelar">Cerrar</button></div></div>';
     document.body.appendChild(bg);
     function cerrar() { if (document.body.contains(bg)) { document.body.removeChild(bg); } }
@@ -2569,7 +2589,14 @@
       });
       var claves = Object.keys(grupos).sort();
       html += '<div class="com-sec-tit">Mis pagos recibidos · ' + clp(yaPagada) + '</div>';
-      claves.forEach(function (k, i) {
+      // (11-dic-2026) el pago más nuevo arriba y a la vista. Los anteriores, detrás de un botón (serán cientos)
+      var nPagos = claves.length;
+      claves.slice().reverse().forEach(function (k, j) {
+        var i = nPagos - 1 - j;
+        if (j === 1) {
+          html += '<button type="button" class="ver-anteriores-pub">Ver '
+            + (nPagos - 1 === 1 ? 'el pago anterior' : 'los ' + (nPagos - 1) + ' pagos anteriores') + ' ▾</button><div hidden>';
+        }
         var idsg = grupos[k];
         var tot = idsg.reduce(function (s, id) { return s + montoSel(id); }, 0);
         var fechaTxt = (k === 'sin-fecha') ? 'sin fecha' : fechaLarga(k.split('T')[0]);
@@ -2580,6 +2607,7 @@
           + idsg.map(function (id) { return esPub(id) ? cardPub(pubIdDe(id), true) : card(id, true); }).join('')
           + '</div>';
       });
+      if (nPagos > 1) { html += '</div>'; }
     }
     cont.innerHTML = html;
     wireComision(cont);
