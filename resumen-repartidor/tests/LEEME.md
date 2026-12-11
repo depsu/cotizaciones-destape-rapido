@@ -60,3 +60,21 @@ MISMAS entregas que en la lista (fecha reagendada, eliminadas, relevo, sin clave
 python3 resumen-repartidor/scripts/generar_listado.py <carpeta>/listado.html
 node resumen-repartidor/tests/probar-mapa-dia.cjs <carpeta>/listado.html
 ```
+
+## Buscador de Entregas (11-dic-2026)
+
+El campo bajo «Ver completadas» busca por nombre, empresa, comuna, calle, teléfono o RUT, sin importar tildes
+ni mayúsculas. El teléfono calza en cualquier formato y el RUT sin puntos, guion ni dígito verificador.
+
+- `probar-buscador.cjs` saca del HTML las funciones puras (`buscaNorm`, `buscaTel`, `buscaRut`, `buscaIndice`,
+  `buscaTokens`, `buscaCalza`) y prueba 48 casos con datos inventados.
+- `navegador/probar-buscador.mjs` abre la página en Chrome sin ventana con 7 entregas INVENTADAS
+  (`navegador/datos-buscador.py`). Supabase queda interceptado entero, así que no lee ni escribe la base. Prueba
+  pendientes y completadas, «N resultados» y «No encontramos a nadie con eso», la ✕ y Escape que dejan todo como
+  estaba, el modo completadas, marcar Entregado y Cobrado mientras se busca, y que la ayuda se lea entera a 320px.
+
+```sh
+python3 resumen-repartidor/scripts/generar_listado.py <carpeta>/listado.html
+node resumen-repartidor/tests/probar-buscador.cjs <carpeta>/listado.html
+node resumen-repartidor/tests/navegador/probar-buscador.mjs <carpeta>/listado.html [carpeta-capturas]
+```

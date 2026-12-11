@@ -1246,6 +1246,36 @@ ESTILOS_EXTRA = """
   .estado-online { margin:0 0 12px; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600;
     background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA; }
   .estado-online[hidden] { display:none; }
+  /* (11-dic-2026) Buscador debajo de «Ver completadas»: letra y botones grandes (lo usan personas
+     mayores en el celular). La ✕ borra y vuelve a la lista de antes. */
+  .buscador { margin:4px 0 14px; }
+  .busca-caja { position:relative; }
+  .busca-input { display:block; box-sizing:border-box; width:100%; min-height:54px; margin:0;
+    padding:12px 58px 12px 42px; border:2px solid #94A3B8; border-radius:14px; background:#fff;
+    color:var(--tinta); font:inherit; font-size:18px; line-height:1.3; -webkit-appearance:none; appearance:none; }
+  /* El texto de ayuda no cabe en una línea en un celular (≈400px a 18px): el placeholder queda
+     transparente y se muestra .busca-ayuda encima, que sí se parte en dos líneas. Se esconde
+     apenas hay texto (:placeholder-shown). */
+  .busca-input::placeholder { color:transparent; opacity:0; }
+  .busca-ayuda { position:absolute; left:42px; right:12px; top:50%; transform:translateY(-50%);
+    font-size:17px; line-height:1.2; color:#64748B; pointer-events:none; }
+  .busca-input:not(:placeholder-shown) ~ .busca-ayuda { display:none; }
+  .busca-input:focus { outline:none; border-color:var(--azul); box-shadow:0 0 0 3px rgba(31,90,168,.18); }
+  .busca-lupa { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:18px;
+    line-height:1; pointer-events:none; opacity:.75; }
+  .busca-borrar { position:absolute; right:3px; top:50%; transform:translateY(-50%); width:48px; height:48px;
+    border:0; border-radius:12px; background:#E2E8F0; color:var(--tinta); font-size:22px; font-weight:700;
+    line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .busca-borrar:active { background:#CBD5E1; }
+  .busca-borrar[hidden] { display:none; }
+  .busca-res { margin:8px 2px 0; font-size:17px; font-weight:700; color:var(--tinta); }
+  .busca-res.nada { color:#B45309; }
+  .busca-res[hidden] { display:none; }
+  /* buscando: solo las tarjetas que calzan (también las de un día plegado), sin limpiezas/retiros,
+     sin el pie de perdidos ni el letrero del modo completadas */
+  body.buscando .vista[data-vista="entregas"] section.agregado,
+  body.buscando #perdidos-pie, body.buscando .pie-perdidos, body.buscando .modo-titulo { display:none !important; }
+  body.buscando section.colapsada-dia > .card-wrap:not(.oculto-anterior):not(.oculto-eliminado) { display:block !important; }
   /* Pestañas de vista (Entregas / Comisión) */
   .vistas { display:flex; gap:8px; margin:0 0 14px; }
   .vista-btn { flex:1 1 0; padding:11px; border:1px solid var(--linea); background:#fff; color:var(--gris);
@@ -2308,7 +2338,8 @@ SCRIPT_ESTADO = r"""<script>
       if (elim) { cw.classList.remove('oculto-anterior'); return; } // eliminada: fuera de la vista y de los conteos
       var completada = estadoDe(id) === 'cobrado';
       if (completada) { nCompDom++; }
-      var ocultar = modoCompletadas ? !completada : completada;
+      // (11-dic) con el buscador activo manda la búsqueda: las que calzan, pendientes y completadas
+      var ocultar = busqActiva() ? !calzaBusqueda(id) : (modoCompletadas ? !completada : completada);
       cw.classList.toggle('oculto-anterior', ocultar);
     });
     // (15-nov) las completadas se cuentan desde los datos: sus tarjetas se traen recién al tocar el botón.
@@ -2318,10 +2349,11 @@ SCRIPT_ESTADO = r"""<script>
       var vis = sec.querySelectorAll('.card-wrap:not(.oculto-anterior):not(.oculto-eliminado)').length;
       sec.style.display = vis ? '' : 'none';
     });
-    // En "Ver completadas" se ocultan también limpiezas/retiros (solo completadas).
+    // En "Ver completadas" se ocultan también limpiezas/retiros (solo completadas). Buscando, igual.
     document.querySelectorAll('.vista[data-vista="entregas"] section.agregado').forEach(function (sec) {
-      sec.style.display = modoCompletadas ? 'none' : '';
+      sec.style.display = (modoCompletadas || busqActiva()) ? 'none' : '';
     });
+    pintarResultadoBusqueda();
     var btn = document.getElementById('toggle-anteriores');
     if (!btn) return;
     if (!nComp) { btn.hidden = true; btn.classList.remove('modo-activo'); modoCompletadas = false; return; }
@@ -2333,6 +2365,166 @@ SCRIPT_ESTADO = r"""<script>
     if (tit) { tit.hidden = !modoCompletadas; tit.textContent = '👀 Estás viendo los clientes entregados y cobrados'; }
   }
 
+  // ---- (11-dic-2026) BUSCADOR. Pedido del dueño: «con nombre, por comuna, por número de teléfono...
+  //      rut de la empresa... o por calle». Busca en los DATOS de cada entrega (no en el texto de la
+  //      tarjeta), sin tildes ni mayúsculas. Teléfonos y RUT se comparan por sus dígitos: da lo mismo
+  //      si se escribe +56 9..., 9 1234 5678 o con puntos y guion. Varias palabras: tienen que estar todas.
+  //      Con algo escrito se ven las que calzan, pendientes y completadas. Al borrar, todo vuelve a como estaba.
+  // texto comparable: minúsculas, sin tildes (la ñ queda n) y sin signos
+  function buscaNorm(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/['’´`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  // teléfono: solo dígitos y, si es un celular de 9 dígitos, con el 56 delante (como lo guarda el bot)
+  function buscaTel(t) {
+    var d = String(t == null ? '' : t).replace(/\D/g, '');
+    return (d.length === 9 && d.charAt(0) === '9') ? '56' + d : d;
+  }
+  // RUT: solo dígitos y la k (sin puntos ni guion)
+  function buscaRut(r) { return String(r == null ? '' : r).toLowerCase().replace(/[^0-9k]/g, ''); }
+  // lo que se puede buscar de UNA entrega: t = texto (nombres, empresa, direcciones, comuna),
+  // c = el mismo texto sin espacios, n = teléfonos y RUT entre barras (para no calzar a caballo de dos)
+  function buscaIndice(d, comunaGeo) {
+    d = d || {};
+    var f = (d.factura && typeof d.factura === 'object') ? d.factura : {};
+    var com = (comunaGeo && comunaGeo !== 'Sin comuna') ? comunaGeo : '';
+    var t = buscaNorm([d.cliente, d.contacto_respaldo, f.razon_social, d.direccion, f.direccion, d.comuna, com]
+      .filter(function (x) { return x != null && x !== '' && typeof x !== 'object'; }).join(' '))
+      .replace(/\bregion metropolitana( de santiago)?\b/g, ' ').replace(/ +/g, ' ').trim();
+    var tels = [];
+    var sumar = function (x, min) {
+      if (x == null || x === '' || typeof x === 'object') { return; }
+      String(x).split(/[\/,;|]|\s+(?:y|o)\s+/i).forEach(function (p) {
+        var n = buscaTel(p);
+        if (n.length >= min) { tels.push(n); }
+      });
+    };
+    sumar(d.telefono, 4); sumar(d.telefono_respaldo, 4); sumar(d.contacto_respaldo, 8);
+    return { t: t, c: t.replace(/ /g, ''), n: '|' + tels.join('|') + '|' + buscaRut(f.rut) + '|' };
+  }
+  // lo escrito, en piezas: un número (teléfono o RUT, 4 dígitos o más) o una palabra
+  var BUSCA_NUM = /^[+\d.\-()]+[kK]?$/;
+  function buscaTokens(q) {
+    q = String(q == null ? '' : q).trim();
+    if (!q) { return []; }
+    var dig = q.replace(/\D/g, '');
+    // todo es número (con espacios, puntos o guiones): un solo teléfono o RUT
+    if (/^[+\d\s.\-()]+[kK]?$/.test(q) && dig.length >= 4) { return [{ n: buscaRut(q), d: dig }]; }
+    var out = [], buf = [];
+    var pieza = function (p) {
+      var dp = p.replace(/\D/g, '');
+      if (BUSCA_NUM.test(p) && dp.length >= 4) { out.push({ n: buscaRut(p), d: dp }); return; }
+      var t = buscaNorm(p);
+      if (t) { out.push({ t: t }); }
+    };
+    // números seguidos que juntos parecen un teléfono o un RUT («juan 9 1234 5678») van juntos
+    var vaciar = function () {
+      if (!buf.length) { return; }
+      var junto = buf.join(''), dj = junto.replace(/\D/g, '');
+      if (buf.length > 1 && dj.length >= 8) { out.push({ n: buscaRut(junto), d: dj }); }
+      else { buf.forEach(pieza); }
+      buf = [];
+    };
+    q.split(/\s+/).forEach(function (p) {
+      if (BUSCA_NUM.test(p) && /\d/.test(p)) { buf.push(p); return; }
+      vaciar(); pieza(p);
+    });
+    vaciar();
+    return out;
+  }
+  // ¿la entrega calza con TODAS las piezas?
+  function buscaCalza(idx, toks) {
+    if (!idx || !toks || !toks.length) { return false; }
+    return toks.every(function (k) {
+      if (k.d) {
+        if (idx.n.indexOf(k.n) >= 0 || idx.n.indexOf(k.d) >= 0) { return true; }
+        if (k.d.length >= 11 && k.d.indexOf('56') === 0 && idx.n.indexOf(k.d.slice(2)) >= 0) { return true; }
+        return idx.t.indexOf(k.d) >= 0; // número de calle o de depto
+      }
+      return idx.t.indexOf(k.t) >= 0 || (k.t.length >= 4 && idx.c.indexOf(k.t.replace(/ /g, '')) >= 0);
+    });
+  }
+  var BUSCA = { q: '', tok: [], gen: 0, cargando: false, idx: {}, timer: 0, enCamino: {} };
+  var AVISO_BUSCA = '⚠ Sin conexión, faltan algunos resultados. Reintenta.';
+  function quitarAvisoBusqueda() {
+    var p = document.getElementById('estado-online');
+    if (p && p.textContent === AVISO_BUSCA) { p.hidden = true; p.textContent = ''; }
+  }
+  function busqActiva() { return BUSCA.tok.length > 0; }
+  // índice de una entrega, guardado mientras la fila no cambie
+  function buscaIdx(id, cw) {
+    var f = FILA[id];
+    if (!f) {
+      // respaldo sin datos (prueba local): se busca en lo que muestra la tarjeta
+      var el = cw || EN_DOM[id];
+      return el ? buscaIndice({ cliente: el.textContent || '' }, '') : null;
+    }
+    var com = (GEO[id] || {}).comuna || '';
+    var llave = (f.updated_at || '') + '|' + com;
+    var c = BUSCA.idx[id];
+    if (c && c.u === llave) { return c.v; }
+    var v = buscaIndice(f.data || {}, com);
+    BUSCA.idx[id] = { u: llave, v: v };
+    return v;
+  }
+  function calzaBusqueda(id, cw) { return buscaCalza(buscaIdx(id, cw), BUSCA.tok); }
+  // «N resultados» o «No encontramos a nadie con eso» debajo del buscador
+  function pintarResultadoBusqueda() {
+    var p = document.getElementById('busca-res');
+    if (!p) { return; }
+    if (!busqActiva()) { p.hidden = true; p.textContent = ''; p.classList.remove('nada'); return; }
+    var n = document.querySelectorAll('.vista[data-vista="entregas"] .card-wrap[data-id]:not(.oculto-anterior):not(.oculto-eliminado)').length;
+    var txt;
+    if (BUSCA.cargando) { txt = n ? (n + (n === 1 ? ' resultado' : ' resultados') + '. Buscando más…') : 'Buscando…'; }
+    else if (n) { txt = n + (n === 1 ? ' resultado' : ' resultados'); }
+    else { txt = 'No encontramos a nadie con eso'; }
+    p.textContent = txt;
+    p.classList.toggle('nada', !n && !BUSCA.cargando);
+    p.hidden = false;
+  }
+  function aplicarBusqueda() {
+    clearTimeout(BUSCA.timer);
+    var inp = document.getElementById('busca-input');
+    var q = inp ? String(inp.value || '') : '';
+    var antes = busqActiva();
+    BUSCA.q = q.trim();
+    BUSCA.tok = buscaTokens(BUSCA.q);
+    var gen = ++BUSCA.gen;
+    BUSCA.cargando = false;
+    var activa = busqActiva();
+    document.body.classList.toggle('buscando', activa);
+    var x = document.getElementById('busca-borrar');
+    if (x) { x.hidden = !q.length; }
+    if (!activa) {
+      quitarAvisoBusqueda();
+      // vuelta a la lista de antes: en la lista normal salen las completadas que trajo la búsqueda
+      if (antes && !modoCompletadas) { sacarCompletadas(); }
+      aplicarAnteriores(); aplicarTareas();
+      if (antes) { reubicarCards(); }
+      return;
+    }
+    // las que calzan y no están en la página (completadas que aún no se traen): se piden
+    // a la red solo con 3 letras o más (o un número), y sin repetir las que ya van en camino
+    var letras = BUSCA.tok.reduce(function (a, k) { return a + (k.d ? 99 : k.t.replace(/ /g, '').length); }, 0);
+    var faltan = (ROWS.length && letras >= 3) ? idsDe(function (id) { return !eliminadoDe(id) && !EN_DOM[id] && !BUSCA.enCamino[id] && calzaBusqueda(id); }) : [];
+    aplicarAnteriores(); aplicarTareas();
+    if (!faltan.length) { return; }
+    faltan.forEach(function (id) { BUSCA.enCamino[id] = 1; });
+    BUSCA.cargando = true;
+    pintarResultadoBusqueda();
+    pedirTarjetas(faltan, 15000).catch(function () { return false; }).then(function (ok) {
+      faltan.forEach(function (id) { delete BUSCA.enCamino[id]; });
+      if (gen !== BUSCA.gen) { return; } // ya se escribió otra cosa
+      BUSCA.cargando = false;
+      try { ponerCompletadas(faltan); } catch (e) { console.warn('Búsqueda: tarjetas con error:', e); }
+      aplicarAnteriores();
+      if (!ok && faltan.some(function (id) { return !EN_DOM[id]; })) {
+        var p = document.getElementById('estado-online');
+        if (p) { p.hidden = false; p.textContent = AVISO_BUSCA; }
+      } else { quitarAvisoBusqueda(); }
+    });
+  }
+
   // Animación al completar (entregado + cobrado): card dorada con mensaje de éxito,
   // luego se desvanece y colapsa suavemente (las de abajo suben sin brusquedad).
   function celebrar(card, mensaje, onFin) {
@@ -2342,6 +2534,12 @@ SCRIPT_ESTADO = r"""<script>
     ov.textContent = mensaje;
     card.appendChild(ov);
     setTimeout(function () {
+      if (busqActiva()) {
+        if (ov.parentNode) { ov.parentNode.removeChild(ov); }
+        card.classList.remove('celebrando');
+        if (onFin) { onFin(); }
+        return;
+      }
       card.style.height = card.offsetHeight + 'px';
       void card.offsetHeight; // reflow para animar desde la altura actual
       card.classList.add('colapsando');
@@ -2574,7 +2772,7 @@ SCRIPT_ESTADO = r"""<script>
       }
       // Si no queda nada visible ni toggles disponibles, se oculta la sección
       // (a menos que estemos en "Ver completadas", que lo maneja aplicarAnteriores).
-      if (!modoCompletadas) { sec.style.display = (nVisible || nReal || nFuturo) ? '' : 'none'; }
+      if (!modoCompletadas && !busqActiva()) { sec.style.display = (nVisible || nReal || nFuturo) ? '' : 'none'; }
     });
   }
 
@@ -4397,6 +4595,8 @@ SCRIPT_ESTADO = r"""<script>
       try { pintarTodo(); reubicarCards(); actualizarProgreso(); aplicarAnteriores(); aplicarTareas(); renderHeaderPub(); refrescarComision(); }
       catch (e) { console.warn('Error al pintar la página:', e); }
       try { pintarPerdidos(); } catch (e) { console.warn('Error al pintar los clientes perdidos:', e); }
+      try { var bi = document.getElementById('busca-input'); if (bi && bi.value.trim()) { aplicarBusqueda(); } }
+      catch (e) { console.warn('Error al aplicar la búsqueda:', e); }
       revelar(); irAlAncla(); guardarCaches(vivoDe, completa);
       // (19-nov) las que retiró el bot (clientes perdidos): con la página ya a la vista
       setTimeout(cargarPerdidasBot, 400);
@@ -4497,7 +4697,7 @@ SCRIPT_ESTADO = r"""<script>
             var next = cob ? (ent ? 'cobrado' : 'pagado-pendiente') : (ent ? 'entregado' : 'pendiente');
             var completa = (next === 'cobrado' && estadoDe(id) !== 'cobrado');
             // En "Ver completadas", des-marcar saca la card de la vista: sale por la izquierda.
-            var sale = modoCompletadas && estadoDe(id) === 'cobrado' && next !== 'cobrado';
+            var sale = modoCompletadas && !busqActiva() && estadoDe(id) === 'cobrado' && next !== 'cobrado';
             if (completa) { card.classList.add('celebrando'); }
             if (sale) { card.classList.add('saliendo'); }
             upsert(id, { estado: next });
@@ -4620,6 +4820,7 @@ SCRIPT_ESTADO = r"""<script>
         aplicarAnteriores();
         aplicarTareas();
         reubicarCards(); // el historial se ordena al revés (lo más reciente arriba)
+        if (busqActiva()) { aplicarBusqueda(); } // (11-dic) sacarCompletadas se llevó las que calzaban
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
       ta.addEventListener('click', function () {
@@ -4649,6 +4850,23 @@ SCRIPT_ESTADO = r"""<script>
         alternar();
         if (modoCompletadas) { seguirCompletadas(); }
       });
+    }
+    // (11-dic) buscador: filtra 200 ms después de la última tecla. Enter busca al tiro y cierra el
+    // teclado, Escape o la ✕ borran y vuelven a la lista de antes.
+    var bi = document.getElementById('busca-input'), bx = document.getElementById('busca-borrar');
+    if (bi) {
+      bi.addEventListener('input', function () {
+        clearTimeout(BUSCA.timer);
+        if (bx) { bx.hidden = !bi.value.length; }
+        BUSCA.timer = setTimeout(aplicarBusqueda, 200);
+      });
+      bi.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); aplicarBusqueda(); bi.blur(); }
+        else if (ev.key === 'Escape') { bi.value = ''; aplicarBusqueda(); bi.blur(); }
+      });
+    }
+    if (bx && bi) {
+      bx.addEventListener('click', function () { bi.value = ''; aplicarBusqueda(); bi.blur(); });
     }
     // Pinchar el encabezado de un día lo colapsa/expande (delegado, también sirve
     // para las secciones que crea el reagendado).
@@ -5785,6 +6003,19 @@ def construir_html(data: dict, nuevo: bool = False) -> str:
     # Botón para mostrar las entregas de días anteriores (ocultas por defecto vía JS).
     boton_anteriores = ('<div id="modo-titulo" class="modo-titulo" hidden></div>'
                         '<button id="toggle-anteriores" class="ver-anteriores" type="button" hidden></button>')
+    # (11-dic-2026) BUSCADOR justo debajo de «Ver completadas». Pedido del dueño: «con nombre, por comuna,
+    # por número de teléfono... rut de la empresa... o por calle». Lo llena y lo filtra el JS (aplicarBusqueda)
+    # con los datos de cada entrega: acá no va ningún dato de clientes (el repo es público).
+    boton_anteriores += (
+        '<div id="buscador" class="buscador" role="search">'
+        '<div class="busca-caja"><span class="busca-lupa" aria-hidden="true">🔍</span>'
+        '<input id="busca-input" class="busca-input" type="text" inputmode="search" enterkeyhint="search" '
+        'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" '
+        'placeholder="Busca por nombre, comuna, calle, teléfono o RUT" '
+        'aria-label="Buscar cliente por nombre, comuna, calle, teléfono o RUT">'
+        '<span class="busca-ayuda" aria-hidden="true">Busca por nombre, comuna, calle, teléfono o RUT</span>'
+        '<button type="button" id="busca-borrar" class="busca-borrar" aria-label="Borrar la búsqueda" hidden>✕</button>'
+        '</div><p id="busca-res" class="busca-res" aria-live="polite" hidden></p></div>')
 
     # Recomendación de reparto de hoy (agrupa por zona; se rellena por JS en vivo).
     reco_block = '<div id="recomendacion-hoy" class="reco" hidden></div>'
