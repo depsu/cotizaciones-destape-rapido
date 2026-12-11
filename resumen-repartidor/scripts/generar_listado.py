@@ -4623,7 +4623,8 @@ SCRIPT_ESTADO = r"""<script>
 RE_HUECO_NUEVO = re.compile(r"^[ \t]*/\*@NUEVO:(\w+)@\*/\n", re.M)
 NUEVO_CSS = r"""  /* ===== VISTA PREVIA: página única del repartidor (24-nov-2026). Solo en listado-nuevo.html ===== */
   /* (11-dic-2026) confirmar la entrega para los trabajadores */
-  .nv-conf { display:flex; align-items:center; gap:8px; margin:8px 0 2px; }
+  .nv-conf { display:flex; align-items:center; gap:8px; }
+  .nv-conf .nv-conf-btn { flex:1 1 auto; min-height:48px; font-size:16px; }
   .nv-conf[hidden] { display:none; }
   .nv-conf-btn { min-height:40px; padding:0 14px; border-radius:10px; border:1.5px solid #1F5AA8; background:#EFF6FF;
     color:#1F5AA8; font:inherit; font-weight:700; font-size:14px; cursor:pointer; }
@@ -4998,26 +4999,34 @@ NUEVO_JS = r"""  // ====================== VISTA PREVIA: PÁGINA ÚNICA DEL REPA
       document.querySelectorAll('.card-wrap[data-id]').forEach(nvConfCard);
     }).catch(function () { /* sin la lista no se muestra el botón */ });
   }
+  // (11-dic-2026, Alejandro) donde decía «✓ Cliente contactado» ahora va el botón «🚚 Mandar al repartidor»:
+  // contactado (o sin teléfono, o ya reagendado) se manda con dirección exacta y un comentario, los dos opcionales.
   function nvConfCard(card) {
     if (!NV.conf || !card) { return; }
     var id = card.getAttribute('data-id'), est = estadoDe(id);
-    var caja = card.querySelector('.nv-conf');
-    if (!caja) {
-      var sub = card.querySelector('summary .resumen-sub');   // en la fila de la tarjeta, debajo de la dirección
-      if (!sub) { return; }
-      caja = document.createElement('div'); caja.className = 'nv-conf';
-      sub.parentNode.insertBefore(caja, sub.nextSibling);
+    var crow = card.querySelector('.contacto-row'), cbtn = card.querySelector('.btn-contacto');
+    if (!crow) { return; }
+    var caja = crow.querySelector('.nv-conf');
+    if (!caja) { caja = document.createElement('div'); caja.className = 'nv-conf'; crow.appendChild(caja); }
+    var fAct = fechaDe(id), fOrig = card.getAttribute('data-fecha');
+    var reag = !!(fAct && fOrig && fAct !== fOrig);
+    var tel = (META[id] && META[id].tel) || '';
+    var listo = (est === 'pendiente' || est === 'pagado-pendiente') && !eliminadoDe(id)
+      && !pendienteReagendar(id) && !faltaActualizarFecha(id) && (contactadoDe(id) || !tel || reag);
+    caja.hidden = !listo;
+    if (cbtn) { cbtn.hidden = listo; }
+    if (listo) { crow.hidden = false; }
+    var c = listo ? NV.conf[nvConfKey(id)] : null;
+    var hint = card.querySelector('.estado-hint');
+    if (hint && listo) {
+      hint.textContent = c ? '🚚 Mandado al repartidor · listo para entregar' : '🟢 Cliente contactado · falta mandarlo al repartidor';
+      hint.hidden = false;
     }
-    var esServ = !!(META[id] && META[id].es_servicio);
-    // parte con las del 12-dic (las de antes los trabajadores ya las ven sin confirmar, worker.js PARTIDA_CONFIRMAR_ENTREGAS)
-    var pend = (est === 'pendiente' || est === 'pagado-pendiente') && !eliminadoDe(id) && fechaDe(id) >= '2026-12-12';
-    caja.hidden = !pend;
-    if (!pend) { return; }
-    var c = NV.conf[nvConfKey(id)];
+    if (!listo) { return; }
     var html = c
-      ? '<span class="nv-conf-ok">👷 Ya la ven los trabajadores' + (c.indicacion ? ' · ' + escapeHtml(c.indicacion) : '') + '</span>'
+      ? '<span class="nv-conf-ok">' + (c.indicacion ? '📌 ' + escapeHtml(c.indicacion) : '✓ Ya le aparece en su página') + '</span>'
         + '<button type="button" class="nv-conf-quitar" data-nv-desconf="' + escapeHtml(id) + '">Quitar</button>'
-      : '<button type="button" class="nv-conf-btn" data-nv-conf="' + escapeHtml(id) + '">👷 Mandar a los trabajadores</button>';
+      : '<button type="button" class="nv-conf-btn" data-nv-conf="' + escapeHtml(id) + '">🚚 Mandar al repartidor</button>';
     if (caja.getAttribute('data-html') !== html) { caja.innerHTML = html; caja.setAttribute('data-html', html); }
   }
   function nvPost(ruta, cuerpo) {
@@ -5033,16 +5042,16 @@ NUEVO_JS = r"""  // ====================== VISTA PREVIA: PÁGINA ÚNICA DEL REPA
     var bg = document.createElement('div');
     bg.className = 'modal-bg';
     bg.innerHTML = '<div class="modal nv-conf-modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button>'
-      + '<h3>👷 Mandar a los trabajadores</h3>'
+      + '<h3>🚚 Mandar al repartidor</h3>'
       + '<p class="modal-sub"><b>' + escapeHtml(cli ? cli.textContent : 'Cliente') + '</b> · ' + escapeHtml(fechaLarga(f)) + '</p>'
-      + '<p class="modal-sub">Antes, confirma con el cliente que sigue en pie para ese día. Recién ahí les aparece a los trabajadores.</p>'
-      + '<label class="nv-conf-et" for="nv-conf-dir">Dirección exacta</label>'
+      + '<p class="modal-sub">Antes, confirma con el cliente que sigue en pie para ese día. Recién ahí le aparece en su página.</p>'
+      + '<label class="nv-conf-et" for="nv-conf-dir">Dirección exacta (si no la tenemos)</label>'
       + '<textarea id="nv-conf-dir" rows="2" placeholder="Calle, número, comuna o el link de Google Maps">' + escapeHtml(dir0) + '</textarea>'
-      + '<label class="nv-conf-et" for="nv-conf-ind">Algo que deban saber (si hace falta)</label>'
+      + '<label class="nv-conf-et" for="nv-conf-ind">Comentario (opcional)</label>'
       + '<textarea id="nv-conf-ind" rows="2" maxlength="250" placeholder="Por ejemplo, dejarlo al lado del portón"></textarea>'
       + '<p class="nv-conf-err" hidden></p>'
       + '<div class="modal-acciones"><button type="button" class="btn-modal cancelar">Cancelar</button>'
-      + '<button type="button" class="btn-modal primary nv-conf-mandar">👷 Mandar</button></div></div>';
+      + '<button type="button" class="btn-modal primary nv-conf-mandar">🚚 Mandar</button></div></div>';
     document.body.appendChild(bg);
     function cerrar() { if (document.body.contains(bg)) { document.body.removeChild(bg); } }
     bg.addEventListener('click', function (ev) { if (ev.target === bg) { cerrar(); } });
@@ -5063,7 +5072,7 @@ NUEVO_JS = r"""  // ====================== VISTA PREVIA: PÁGINA ÚNICA DEL REPA
         nvConfCard(card);
         cerrar();
       }).catch(function (e) {
-        btn.disabled = false; btn.textContent = '👷 Mandar';
+        btn.disabled = false; btn.textContent = '🚚 Mandar';
         err.textContent = 'No se pudo guardar. ' + (e.message || 'Revisa la señal e intenta de nuevo.'); err.hidden = false;
       });
     });
