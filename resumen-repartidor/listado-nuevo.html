@@ -762,6 +762,18 @@
   .md-yo { width:22px; height:22px; border-radius:50%; background:#2563EB; border:4px solid #fff; box-sizing:border-box;
     box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(15,23,42,.4); }
   /* ===== VISTA PREVIA: página única del repartidor (24-nov-2026). Solo en listado-nuevo.html ===== */
+  /* (11-dic-2026) confirmar la entrega para los trabajadores */
+  .nv-conf { display:flex; align-items:center; gap:8px; margin:8px 0 2px; }
+  .nv-conf[hidden] { display:none; }
+  .nv-conf-btn { min-height:40px; padding:0 14px; border-radius:10px; border:1.5px solid #1F5AA8; background:#EFF6FF;
+    color:#1F5AA8; font:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+  .nv-conf-ok { flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; color:#15803D; background:#F0FDF4; border-radius:8px; padding:6px 10px; }
+  .nv-conf-quitar { flex:none; min-height:40px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#475569;
+    font:inherit; font-size:13px; cursor:pointer; }
+  .nv-conf-modal textarea { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:10px; border:1.5px solid #CBD5E1;
+    border-radius:10px; margin:4px 0 10px; resize:vertical; }
+  .nv-conf-et { display:block; font-weight:700; font-size:14px; margin-top:6px; }
+  .nv-conf-err { color:#B91C1C; font-size:14px; margin:0 0 8px; }
   body.nv { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
   /* (30-nov-2026) cabecera más simple («siento que son muchas cosas»): ver nuevoIniciar y nuevoGanado */
   body.nv .hdr-row { position:relative; display:block; }
@@ -1245,6 +1257,7 @@
 
     // Card compacta cuando está entregada y falta cobrar (menos scroll).
     aplicarCobroCompacto(card, id, entregado, cobrado, esServ);
+    if (NV.clave) { nvConfCard(card); }
   }
 
   // ── Card COMPACTA "entregado · falta cobrar" ────────────────────────────────
@@ -4048,7 +4061,7 @@
         y los que terminaron sin que nadie anotara nada, en amarillo con Sigue o Se retiró;
       - al marcar Entregado (el mismo día), el punto GPS del baño, si la ficha no traía uno exacto.
      El 5% de Alejandro en las renovaciones no es oficial: solo lo ve él (el portero pone window.__NV__.cinco). */
-  var NV = { clave: '', periodo: 'mes', guardado: 'mes', men: null, cargando: null, pv: null, cinco: !!((window.__NV__ || {}).cinco) };
+  var NV = { conf: null, clave: '', periodo: 'mes', guardado: 'mes', men: null, cargando: null, pv: null, cinco: !!((window.__NV__ || {}).cinco) };
   var NV_NOMBRE = { semana: 'Esta semana', mes: 'Este mes', todo: 'Todo', mensuales: 'Arriendos mensuales' };
   var NV_MES_AB = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function nvBase() { return '/' + NV.clave + '/'; }
@@ -4278,6 +4291,105 @@
       if (!NV.men) { sec.innerHTML = '<p class="nv-men-vacio">No pude traer los arriendos. ' + escapeHtml(e.message || '') + '</p>'; }
     });
   }
+  // ---- (11-dic-2026) la entrega pasa a los trabajadores solo cuando el repartidor la confirma ----
+  // Alejandro: «¿no será mejor que el repartidor confirme la entrega y se suba a la página de los trabajadores,
+  // adjuntando la dirección exacta?». Muchos clientes cambian la fecha o cancelan por WhatsApp y la ficha no se entera.
+  // Se anota como nota «CONFIRMADO ENTREGA» con la fecha de la entrega. Si después cambia el día, vuelve a pedir confirmar.
+  function nvConfKey(id) { return id + '|' + (fechaDe(id) || ''); }
+  function nvCargarConf() {
+    return fetch(nvBase() + 'api/confirmadas', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { return; }
+      NV.conf = {};
+      (j.confirmadas || []).forEach(function (c) { NV.conf[c.entrega_id + '|' + c.fecha] = c; });
+      document.querySelectorAll('.card-wrap[data-id]').forEach(nvConfCard);
+    }).catch(function () { /* sin la lista no se muestra el botón */ });
+  }
+  function nvConfCard(card) {
+    if (!NV.conf || !card) { return; }
+    var id = card.getAttribute('data-id'), est = estadoDe(id);
+    var caja = card.querySelector('.nv-conf');
+    if (!caja) {
+      var sub = card.querySelector('summary .resumen-sub');   // en la fila de la tarjeta, debajo de la dirección
+      if (!sub) { return; }
+      caja = document.createElement('div'); caja.className = 'nv-conf';
+      sub.parentNode.insertBefore(caja, sub.nextSibling);
+    }
+    var esServ = !!(META[id] && META[id].es_servicio);
+    // parte con las del 12-dic (las de antes los trabajadores ya las ven sin confirmar, worker.js PARTIDA_CONFIRMAR_ENTREGAS)
+    var pend = (est === 'pendiente' || est === 'pagado-pendiente') && !eliminadoDe(id) && fechaDe(id) >= '2026-12-12';
+    caja.hidden = !pend;
+    if (!pend) { return; }
+    var c = NV.conf[nvConfKey(id)];
+    var html = c
+      ? '<span class="nv-conf-ok">👷 Ya la ven los trabajadores' + (c.indicacion ? ' · ' + escapeHtml(c.indicacion) : '') + '</span>'
+        + '<button type="button" class="nv-conf-quitar" data-nv-desconf="' + escapeHtml(id) + '">Quitar</button>'
+      : '<button type="button" class="nv-conf-btn" data-nv-conf="' + escapeHtml(id) + '">👷 Mandar a los trabajadores</button>';
+    if (caja.getAttribute('data-html') !== html) { caja.innerHTML = html; caja.setAttribute('data-html', html); }
+  }
+  function nvPost(ruta, cuerpo) {
+    return fetch(nvBase() + 'api/' + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.error || 'no se pudo guardar'); } return j; }); });
+  }
+  function nvConfirmar(id) {
+    var card = qCard(id);
+    if (!card) { return; }
+    var dirEl = card.querySelector('.resumen-sub .dir');
+    var dir0 = dirEl ? dirEl.textContent.replace(/^\s*📍\s*/, '').trim() : '';
+    var cli = card.querySelector('.cliente'), f = fechaDe(id);
+    var bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal nv-conf-modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button>'
+      + '<h3>👷 Mandar a los trabajadores</h3>'
+      + '<p class="modal-sub"><b>' + escapeHtml(cli ? cli.textContent : 'Cliente') + '</b> · ' + escapeHtml(fechaLarga(f)) + '</p>'
+      + '<p class="modal-sub">Antes, confirma con el cliente que sigue en pie para ese día. Recién ahí les aparece a los trabajadores.</p>'
+      + '<label class="nv-conf-et" for="nv-conf-dir">Dirección exacta</label>'
+      + '<textarea id="nv-conf-dir" rows="2" placeholder="Calle, número, comuna o el link de Google Maps">' + escapeHtml(dir0) + '</textarea>'
+      + '<label class="nv-conf-et" for="nv-conf-ind">Algo que deban saber (si hace falta)</label>'
+      + '<textarea id="nv-conf-ind" rows="2" maxlength="250" placeholder="Por ejemplo, dejarlo al lado del portón"></textarea>'
+      + '<p class="nv-conf-err" hidden></p>'
+      + '<div class="modal-acciones"><button type="button" class="btn-modal cancelar">Cancelar</button>'
+      + '<button type="button" class="btn-modal primary nv-conf-mandar">👷 Mandar</button></div></div>';
+    document.body.appendChild(bg);
+    function cerrar() { if (document.body.contains(bg)) { document.body.removeChild(bg); } }
+    bg.addEventListener('click', function (ev) { if (ev.target === bg) { cerrar(); } });
+    bg.querySelector('.cancelar').addEventListener('click', cerrar);
+    bg.querySelector('.modal-x').addEventListener('click', cerrar);
+    var btn = bg.querySelector('.nv-conf-mandar'), err = bg.querySelector('.nv-conf-err');
+    btn.addEventListener('click', function () {
+      var dir = bg.querySelector('#nv-conf-dir').value.replace(/\s+/g, ' ').trim();
+      var ind = bg.querySelector('#nv-conf-ind').value.replace(/\s+/g, ' ').trim();
+      btn.disabled = true; btn.textContent = 'Guardando…'; err.hidden = true;
+      // la dirección nueva queda como «ubicación» de la ficha (la usan la app del equipo y el «Cómo llegar»)
+      var paso = (dir && dir !== dir0) ? nvPost('anotar', { entrega_id: id, tipo: 'ubicacion', nota: dir }) : Promise.resolve();
+      paso.then(function () {
+        return nvPost('anotar', { entrega_id: id, tipo: 'nota', fecha: f, nota: 'CONFIRMADO ENTREGA' + (ind ? ': ' + ind : '') });
+      }).then(function (j) {
+        NV.conf[id + '|' + f] = { id: j.evento && j.evento.id, entrega_id: id, fecha: f, indicacion: ind };
+        if (dir && dir !== dir0 && dirEl) { dirEl.textContent = '📍 ' + dir; }
+        nvConfCard(card);
+        cerrar();
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = '👷 Mandar';
+        err.textContent = 'No se pudo guardar. ' + (e.message || 'Revisa la señal e intenta de nuevo.'); err.hidden = false;
+      });
+    });
+  }
+  function nvDesconfirmar(id, boton) {
+    var c = NV.conf && NV.conf[nvConfKey(id)];
+    if (!c || !c.id) { return; }
+    boton.disabled = true; boton.textContent = 'Quitando…';
+    nvPost('anular', { id: c.id }).then(function () {
+      delete NV.conf[nvConfKey(id)];
+      nvConfCard(qCard(id));
+    }).catch(function () { boton.disabled = false; boton.textContent = 'No se pudo, otra vez'; });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-nv-conf],[data-nv-desconf]');
+    if (!b || !NV.clave) { return; }
+    ev.preventDefault(); ev.stopPropagation();
+    if (b.hasAttribute('data-nv-conf')) { nvConfirmar(b.getAttribute('data-nv-conf')); }
+    else { nvDesconfirmar(b.getAttribute('data-nv-desconf'), b); }
+  });
   // ---- el punto GPS del baño al marcar Entregado ----
   function nvGps(id) {
     if (!NV.clave || !navigator.geolocation) { return; }
@@ -4376,6 +4488,7 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
       nvPeriodo('mensuales');
     }
+    nvCargarConf();
   }
   nuevoIniciar();
   load();
