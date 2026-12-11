@@ -37,4 +37,4 @@ if git diff --cached --quiet; then
 fi
 git commit -q -m "$MENSAJE"
 git push -q origin main
-echo "✅ Publicado (GitHub Pages tarda ~1 min). Página: https://www.destaperapido.cl/entregas"
+echo "✅ Publicado (GitHub Pages tarda ~1 min). El repartidor la abre con su link del equipo (equipo.destaperapido.cl)."
