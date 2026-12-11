@@ -323,6 +323,13 @@
     background:#fff; border:1px solid var(--linea); border-bottom:none; border-radius:14px 14px 0 0; }
   .card-wrap > .card { margin-bottom:0; border-top:none; border-radius:0 0 14px 14px; }
   .gt-fecha { display:flex; align-items:center; gap:5px; font-size:13px; color:var(--gris); font-weight:600; }
+  /* (11-dic-2026, Alejandro) la fecha se ve como botón: «📅 vie 11 dic ▾». El input de fecha queda encima,
+     invisible, así el toque abre el calendario del teléfono igual que antes. */
+  .gt-fecha { position:relative; min-height:40px; padding:0 12px; border:1.5px solid #1F5AA8; border-radius:10px;
+    background:#EFF6FF; color:#1F5AA8; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .gt-fecha:active { filter:brightness(.95); }
+  .gt-fecha .fecha-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; border:none; padding:0;
+    min-height:0; cursor:pointer; }
   .gt-rg-txt { display:none; }
   /* Sin ícono 📅 y con el input más angosto: así "Entregado" y "Cobrado" caben en la
      MISMA línea en el celular (antes se bajaban). El date input sigue siendo tocable. */
@@ -432,7 +439,7 @@
   /* "Falta actualizar la fecha" (tras avisar, mientras no se mueve la fecha) */
   .btn-contacto.falta-fecha, .btn-contacto.falta-fecha:disabled { background:#FEF3C7; color:#92600A; border:1px solid #FCD34D; }
   /* Brillo del reagendar cuando hay que reposicionar (la primera vez) */
-  .gt-fecha.glow .fecha-input { animation: glow-pulse 1.1s ease 3; }
+  .gt-fecha.glow { animation: glow-pulse 1.1s ease 3; }
   @keyframes glow-pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,119,6,0); } 50% { box-shadow:0 0 0 5px rgba(217,119,6,.5); } }
   /* Animación de "completada con éxito" (genérica: cards y tareas) */
   .celebrando { position:relative; }
@@ -486,6 +493,22 @@
   .btn-eliminar { font-family:inherit; font-weight:700; font-size:13px; padding:8px 14px; border-radius:9px;
     background:#fff; color:#DC2626; border:1px solid #FCA5A5; cursor:pointer; min-height:40px; }
   .btn-eliminar:active { background:#FEF2F2; }
+  .sacar-ops { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .sacar-op { min-height:52px; border:1.5px solid var(--linea); border-radius:11px; background:#fff; font:inherit;
+    font-size:15px; font-weight:700; color:var(--tinta); cursor:pointer; }
+  .sacar-op.on { border-color:#1F5AA8; background:#EFF6FF; color:#1F5AA8; }
+  .sacar-modal input[type=date], .sacar-modal textarea { width:100%; box-sizing:border-box; font:inherit; font-size:16px;
+    padding:10px; border:1.5px solid #CBD5E1; border-radius:10px; margin-top:4px; }
+  .sacar-fecha, .sacar-com { margin-top:12px; }
+  .btn-modal.peligro { background:#DC2626; color:#fff; border-color:#DC2626; }
+  .btn-modal:disabled { opacity:.5; }
+  .deshacer-toast { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60;
+    display:flex; align-items:center; gap:10px; background:#0F172A; color:#fff; border-radius:12px; padding:12px 14px;
+    font-weight:600; font-size:15px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .deshacer-toast span { flex:1 1 auto; }
+  .deshacer-toast button { flex:none; background:none; border:none; color:#93C5FD; font:inherit; font-weight:800; font-size:15px; padding:6px; cursor:pointer; }
+  .perd-volver { margin-top:6px; min-height:36px; padding:0 12px; border-radius:9px; border:1.5px solid #1F5AA8; background:#fff;
+    color:#1F5AA8; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .comision-mini { margin-top:2px; font-size:14px; color:#92600A; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; }
   .comision-mini b { font-size:16px; }
   .comision-mini .cm-base { color:var(--gris); font-size:12px; }
@@ -1072,6 +1095,14 @@
     if (p.length !== 3) return iso;
     return parseInt(p[2], 10) + ' ' + (MESES[parseInt(p[1], 10) - 1] || '') + ' ' + p[0];
   }
+  var DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  // «vie 11 dic» para el botón de la fecha de la tarjeta
+  function fechaBoton(iso) {
+    var p = (iso || '').split('-');
+    if (p.length !== 3) { return 'Poner fecha'; }
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return DIAS_CORTOS[d.getDay()] + ' ' + (+p[2]) + ' ' + String(MESES[+p[1] - 1] || '').slice(0, 3);
+  }
   function isoOf(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -1209,6 +1240,12 @@
     // Reagendar: input + chip + fecha original; oculta la gestión en entregas FUTURAS (gate por fecha original).
     var input = card.querySelector('.fecha-input');
     if (input && fAct) { input.value = fAct; }
+    // las tarjetas guardadas en Supabase (card_html) vienen del molde anterior: se completan aquí
+    var ftxt = card.querySelector('.gt-fecha-txt');
+    if (!ftxt && input) { ftxt = document.createElement('span'); ftxt.className = 'gt-fecha-txt'; ftxt.setAttribute('aria-hidden', 'true'); input.parentNode.insertBefore(ftxt, input); }
+    if (ftxt) { ftxt.textContent = '📅 ' + fechaBoton(fAct || fOrig) + ' ▾'; }
+    var bdel = card.querySelector('.btn-eliminar');
+    if (bdel && bdel.textContent !== '✕ Sacar de la lista') { bdel.textContent = '✕ Sacar de la lista'; bdel.removeAttribute('title'); }
     var chip = card.querySelector('.reagendada-chip');
     if (chip) {
       if (reagendado) { chip.hidden = false; chip.textContent = '⚠ Reagendada para ' + fechaLarga(fAct); }
@@ -1780,6 +1817,93 @@
     ov.querySelector('.conf-si').addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); cerrar(); onSi(); });
   }
 
+  // ---- (11-dic-2026, Alejandro) sacar a alguien de la lista: primero el porqué ----
+  // Si solo cambia de fecha, se mueve (no se pierde). Si sale, queda con su motivo en «Clientes perdidos»,
+  // con «Deshacer» unos segundos y «Volver a la lista» desde ahí.
+  var MOTIVOS_SACAR = [
+    { k: 'fecha', t: '📅 Cambia de fecha' },
+    { k: 'cancelo', t: '❌ Canceló', m: 'Canceló' },
+    { k: 'repetida', t: '🔁 Estaba repetida', m: 'Estaba repetida' },
+    { k: 'otro', t: '✏️ Otro motivo', m: 'Otro motivo' }
+  ];
+  function sacarDeLista(id, card) {
+    var cli = card.querySelector('.cliente');
+    var nombre = cli ? cli.textContent.trim() : 'Cliente';
+    var elegido = '';
+    var bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal sacar-modal"><button type="button" class="modal-x" aria-label="Cerrar">✕</button>'
+      + '<h3>¿Por qué sale de la lista?</h3>'
+      + '<p class="modal-sub"><b>' + escapeHtml(nombre) + '</b> · ' + escapeHtml(fechaLarga(fechaDe(id))) + '</p>'
+      + '<div class="sacar-ops">' + MOTIVOS_SACAR.map(function (o) {
+        return '<button type="button" class="sacar-op" data-k="' + o.k + '">' + o.t + '</button>';
+      }).join('') + '</div>'
+      + '<div class="sacar-fecha" hidden><label class="nv-conf-et" for="sacar-f">¿Para qué día?</label>'
+      + '<input type="date" id="sacar-f" value="' + escapeHtml(fechaDe(id) || '') + '">'
+      + '<p class="modal-sub">No sale de la lista, solo se mueve a ese día.</p></div>'
+      + '<div class="sacar-com" hidden><label class="nv-conf-et" for="sacar-c">Comentario (opcional)</label>'
+      + '<textarea id="sacar-c" rows="2" maxlength="200" placeholder="Por ejemplo, arrendó con otra empresa"></textarea></div>'
+      + '<p class="nv-conf-err" hidden></p>'
+      + '<div class="modal-acciones"><button type="button" class="btn-modal cancelar">Cancelar</button>'
+      + '<button type="button" class="btn-modal sacar-ok" disabled>Elige un motivo</button></div></div>';
+    document.body.appendChild(bg);
+    function cerrar() { if (document.body.contains(bg)) { document.body.removeChild(bg); } }
+    bg.addEventListener('click', function (ev) { if (ev.target === bg) { cerrar(); } });
+    bg.querySelector('.cancelar').addEventListener('click', cerrar);
+    bg.querySelector('.modal-x').addEventListener('click', cerrar);
+    var ok = bg.querySelector('.sacar-ok'), err = bg.querySelector('.nv-conf-err');
+    bg.querySelectorAll('.sacar-op').forEach(function (b) {
+      b.addEventListener('click', function () {
+        elegido = b.getAttribute('data-k');
+        bg.querySelectorAll('.sacar-op').forEach(function (o) { o.classList.toggle('on', o === b); });
+        bg.querySelector('.sacar-fecha').hidden = elegido !== 'fecha';
+        bg.querySelector('.sacar-com').hidden = elegido === 'fecha';
+        ok.disabled = false;
+        ok.className = 'btn-modal sacar-ok ' + (elegido === 'fecha' ? 'primary' : 'peligro');
+        ok.textContent = elegido === 'fecha' ? '📅 Mover a ese día' : '✕ Sacar de la lista';
+        err.hidden = true;
+      });
+    });
+    ok.addEventListener('click', function () {
+      if (elegido === 'fecha') {
+        var f = bg.querySelector('#sacar-f').value;
+        if (!f) { err.textContent = 'Elige el día nuevo.'; err.hidden = false; return; }
+        cerrar();
+        if (f !== fechaDe(id)) { flipReubicar(function () { upsert(id, { fecha: f }); }); }
+        avisoDeshacer('📅 ' + nombre + ' quedó para el ' + fechaBoton(f), null);
+        return;
+      }
+      var m = MOTIVOS_SACAR.filter(function (o) { return o.k === elegido; })[0];
+      var com = bg.querySelector('#sacar-c').value.replace(/\s+/g, ' ').trim();
+      if (com) { com = com.charAt(0).toUpperCase() + com.slice(1); }
+      var notaAntes = (estado[id] || {}).nota || null;
+      var nota = elegido === 'otro' && com ? com : m.m + (com ? '. ' + com : '');
+      cerrar();
+      card.classList.add('saliendo');
+      upsert(id, { eliminado: true, nota: nota });
+      salirIzquierda(card, function () {
+        card.classList.remove('saliendo');
+        reubicarCards(); actualizarProgreso(); aplicarAnteriores(); aplicarTareas(); refrescarComision();
+      });
+      avisoDeshacer('✕ Se sacó a ' + nombre + ' de la lista', function () { upsert(id, { eliminado: false, nota: notaAntes }); });
+    });
+  }
+  function volverALista(id) {
+    upsert(id, { eliminado: false, nota: null });
+  }
+  // Aviso abajo con «Deshacer» por 8 segundos
+  function avisoDeshacer(texto, alDeshacer) {
+    var v = document.querySelector('.deshacer-toast');
+    if (v) { v.parentNode.removeChild(v); }
+    var t = document.createElement('div');
+    t.className = 'deshacer-toast';
+    t.innerHTML = '<span>' + escapeHtml(texto) + '</span>' + (alDeshacer ? '<button type="button">Deshacer</button>' : '');
+    document.body.appendChild(t);
+    var quitar = function () { if (t.parentNode) { t.parentNode.removeChild(t); } };
+    if (alDeshacer) { t.querySelector('button').addEventListener('click', function () { quitar(); alDeshacer(); }); }
+    setTimeout(quitar, alDeshacer ? 8000 : 3500);
+  }
+
   // Sale por la izquierda y cierra el hueco suavemente (las de abajo suben).
   function salirIzquierda(card, onFin) {
     card.style.height = card.offsetHeight + 'px';
@@ -2212,7 +2336,7 @@
       return { id: c.id, cliente: String(c.d.cliente || 'Cliente sin nombre'), fecha: c.fecha,
         monto: Number(m.monto) || 0, cond: condCobro(m), tel: soloDigitosJS(c.d.telefono || ''),
         comuna: (g.comuna && g.comuna !== 'Sin comuna') ? g.comuna : String(c.d.comuna || ''),
-        motivo: c.nota || (c.bot ? 'Canceló con el bot' : 'Se sacó de la lista') };
+        motivo: c.nota || (c.bot ? 'Canceló con el bot' : 'Se sacó de la lista'), volver: !c.bot && eliminadoDe(c.id) };
     }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : 0); });
   }
   // Al pie de Entregas: el botón «Ver clientes perdidos (N)» y, abierto, todos, de lo más nuevo a lo más viejo.
@@ -2244,7 +2368,8 @@
           + '<div class="perd-main"><div class="perd-cli">' + escapeHtml(p.cliente) + '</div>'
           + (donde ? '<div class="perd-dir">📍 ' + escapeHtml(donde) + '</div>' : '')
           + (p.tel ? '<div class="perd-dir"><a href="https://wa.me/' + p.tel + '" target="_blank" rel="noopener">' + WA_SVG + ' +' + p.tel + '</a></div>' : '')
-          + '<div class="perd-motivo">✕ ' + escapeHtml(p.motivo) + '</div></div>'
+          + '<div class="perd-motivo">✕ ' + escapeHtml(p.motivo) + '</div>'
+          + (p.volver ? '<button type="button" class="perd-volver" data-volver="' + escapeHtml(p.id) + '">↩ Volver a la lista</button>' : '') + '</div>'
           + '<div class="perd-monto">' + clp(p.monto) + (p.cond ? '<small>' + p.cond + '</small>' : '') + '</div>'
           + '</div>';
       });
@@ -3850,14 +3975,7 @@
         del.addEventListener('click', function (ev) {
           ev.preventDefault(); ev.stopPropagation();
           if (eliminadoDe(id)) return;
-          confirmarEnCard(card, '¿Eliminar esta entrega? Se quitará de la lista.', function () {
-            card.classList.add('saliendo');
-            upsert(id, { eliminado: true });
-            salirIzquierda(card, function () {
-              card.classList.remove('saliendo');
-              reubicarCards(); actualizarProgreso(); aplicarAnteriores(); aplicarTareas(); refrescarComision();
-            });
-          });
+          sacarDeLista(id, card);
         });
       }
       var cbtn = card.querySelector('.btn-contacto');
@@ -4020,6 +4138,8 @@
     var pp = document.getElementById('perdidos-pie');
     if (pp) {
       pp.addEventListener('click', function (ev) {
+        var vb = ev.target && ev.target.closest ? ev.target.closest('[data-volver]') : null;
+        if (vb) { volverALista(vb.getAttribute('data-volver')); avisoDeshacer('↩ Volvió a la lista', null); return; }
         var b = ev.target && ev.target.closest ? ev.target.closest('[data-acc="ver-perdidos"]') : null;
         if (!b) { return; }
         perdidosAbierto = !perdidosAbierto;
