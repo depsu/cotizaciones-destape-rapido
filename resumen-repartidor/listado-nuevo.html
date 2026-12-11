@@ -824,7 +824,8 @@
   .nv-nav { position:fixed; left:0; right:0; bottom:0; z-index:25; display:grid; grid-template-columns:repeat(4,1fr);
     background:#fff; border-top:1px solid #CBD5E1; box-shadow:0 -2px 12px rgba(15,23,42,.07); padding-bottom:env(safe-area-inset-bottom); }
   .nv-nav a { min-height:56px; display:flex; align-items:center; justify-content:center; color:#64748B; text-decoration:none; }
-  .nv-nav .ico { width:30px; height:30px; }
+  .nv-nav .ico { width:36px; height:36px; }
+  .nv-nav a:not(.on) .ico-color { opacity:.6; filter:saturate(.75); }
   .nv-nav .ico .ib { fill:var(--ico,#1E5AA8); stroke:#fff; stroke-width:1.6; }
   .nv-nav .ico .is { stroke:#fff; fill:none; }
   .nv-nav .ico .isf { fill:#fff; stroke:none; }
@@ -4208,7 +4209,7 @@
         '<div class="nv-tar-acc' + (tel || rev ? '' : ' uno') + '">' + acc + '</div>' +
         // (30-nov-2026, Alejandro: «si quiero sacar algún vigente porque canceló antes») la misma hoja de «Se retiró»
         // de la oficina: pide el día y deja de contar en los vigentes, en los baños en terreno y en las limpiezas
-        (rev ? '' : '<a class="nv-b-txt" href="' + ir('retirado', x.id) + '">Canceló antes, se retiró el baño</a>') + '</div>';
+        (rev ? '' : '<a class="nv-b-txt" href="' + ir('retirado', x.id) + '">¿Canceló antes? Marcar como retirado</a>') + '</div>';
     };
     var ver = (NV.menVer === 'rev' && m.rev.n) ? 'rev' : 'act';
     // «¿ese mensual es el del primer mes o desde el segundo?» (Alejandro): es lo de cada mes SIN el flete. El primer mes
@@ -4319,12 +4320,7 @@
       var ult = ultima[ultima.length - 1];
       ult.parentNode.insertBefore(sec, ult.nextSibling);
     }
-    // (30-nov-2026) las pestañas de arriba, como un selector liviano y sin dibujos (abajo ya está la barra con dibujos)
-    var NV_PESTANA = { entregas: 'Entregas', comision: 'Comisión', mes: 'Mes' };
-    document.querySelectorAll('.vista-btn').forEach(function (b) {
-      var t = NV_PESTANA[b.getAttribute('data-vista')];
-      if (t) { b.textContent = t; }
-    });
+    // (11-dic-2026) las pestañas de arriba vuelven a llevar su dibujo (🚚 💰 📊), Alejandro las echó de menos
     // las pestañas de arriba (Entregas, Comisión, Mes) vuelven al período de plata
     document.querySelectorAll('.vista-btn').forEach(function (b) {
       b.addEventListener('click', function () { if (NV.periodo === 'mensuales') { NV.periodo = NV.guardado; actualizarGanado(); } });
@@ -4332,11 +4328,11 @@
     var nav = document.createElement('nav');
     nav.className = 'nv-nav';
     nav.setAttribute('aria-label', 'Secciones');
-    // solo el dibujo, el nombre va en aria-label y title (los mismos dibujos de la app del equipo, comun.js)
-    nav.innerHTML = '<a class="on" href="#" data-nv="entregas" aria-current="page" aria-label="Entregas" title="Entregas" style="--ico:#2563EB"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6Q3 2.5 10 2.5T17 6v15H3Z"/><path d="M3 6h14M6 21V9h8v12M9 7h2M11.5 15h.01"/><circle class="ib" cx="18" cy="17" r="5.5"/><path class="is" d="M18 14v6m-2.5-2.5L18 20l2.5-2.5"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#hoy" aria-label="Limpiezas y retiros" title="Limpiezas y retiros" style="--ico:#C2410C"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6Q3 2.5 10 2.5T17 6v15H3Z"/><path d="M3 6h14M6 21V9h8v12M9 7h2M11.5 15h.01"/><circle class="ib" cx="18" cy="17" r="5.5"/><path class="is" d="m15.3 17 1.7 1.7 3.5-3.7"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#clientes" aria-label="Baños en terreno" title="Baños en terreno" style="--ico:#0F766E"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3ZM16 5.2a3 3 0 0 1 0 5.6M17 14a5 5 0 0 1 4 5v1h-3"/></svg></a>' +
-      '<a href="' + nvBase() + 'nuevo/#mapa" aria-label="Mapa" title="Mapa"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15m6-12v3m0 8v4"/><path d="M18 13c0 1.5-2 3.5-3 4-1-.5-3-2.5-3-4a3 3 0 0 1 6 0Z"/></svg></a>';
+    // solo el dibujo a color, el nombre va en aria-label y title (los mismos de la app del equipo, comun.js ICONOS_COLOR)
+    nav.innerHTML = '<a class="on" href="#" data-nv="entregas" aria-current="page" aria-label="Entregas" title="Entregas"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M1 20h2V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10h5l5 2 3 4v4h-3a4 4 0 0 1-8 0h-9a4 4 0 0 1-8 0H1z"/><path fill="#60A5FA" d="M5 8h11v12H5z"/><path fill="#2563EB" d="M3 20h20l4 2 2 3v1H3z"/><path fill="#1E293B" d="M7 10h7v10H7z"/><path fill="#93C5FD" d="M8 11h5v9H8z"/><path fill="#1E293B" d="M9 12h3v1H9zm3 3h1v2h-1z"/><circle fill="#1E293B" cx="7" cy="27" r="3"/><circle fill="#1E293B" cx="24" cy="27" r="3"/><circle fill="#FFFFFF" cx="7" cy="27" r="1"/><circle fill="#FFFFFF" cx="24" cy="27" r="1"/><path fill="#FFFFFF" d="M20 21h3l2 2h-5z"/><path fill="#2563EB" d="M20 3h7V1l4 4-4 4V7h-7z"/></svg></a>' +
+      '<a href="' + nvBase() + 'nuevo/#hoy" aria-label="Limpiezas y retiros" title="Limpiezas y retiros"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="M5 4h6a5 5 0 0 1 10 0h6v26H5z"/><path fill="#FDBA74" d="M7 6h18v22H7z"/><path fill="#EA580C" d="M11 5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v3H11z"/><path fill="#1E293B" d="M10 11h3v3h-3zm5 1h7v2h-7zm-5 5h3v3h-3zm5 1h4v2h-4z"/><path fill="#EA580C" d="m12 23 3 3 8-9 2 2-10 11-5-5z"/></svg></a>' +
+      '<a href="' + nvBase() + 'nuevo/#clientes" aria-label="Baños en terreno" title="Baños en terreno"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#16A34A" d="M16 31S5 22 5 14a11 11 0 0 1 22 0c0 8-11 17-11 17z"/><path fill="#1E293B" d="M9 8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14H9z"/><path fill="#86EFAC" d="M11 8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v12H11z"/><path fill="#16A34A" d="M13 9h6v11h-6z"/><path fill="#FFFFFF" d="M14 10h4v1h-4zm0 2h4v1h-4zm3 3h1v2h-1z"/><path fill="#FFFFFF" d="M14 24h4l-2 3z"/></svg></a>' +
+      '<a href="' + nvBase() + 'nuevo/#mapa" aria-label="Mapa" title="Mapa"><svg class="ico ico-color" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#1E293B" d="m1 6 9-4 10 4 11-4v24l-11 4-10-4-9 4z"/><path fill="#86EFAC" d="m3 8 6-3v19l-6 3z"/><path fill="#FDE047" d="m11 5 8 3v19l-8-3z"/><path fill="#60A5FA" d="m21 8 8-3v19l-8 3z"/><path fill="#DC2626" d="M23 1a7 7 0 0 0-7 7c0 5 7 12 7 12s7-7 7-12a7 7 0 0 0-7-7z"/><circle fill="#FFFFFF" cx="23" cy="8" r="2.5"/></svg></a>';
     nav.querySelector('[data-nv="entregas"]').addEventListener('click', function (ev) {
       ev.preventDefault();
       if (NV.periodo === 'mensuales') { NV.periodo = NV.guardado; }
