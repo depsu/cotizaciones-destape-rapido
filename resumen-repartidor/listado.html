@@ -3838,6 +3838,13 @@
       });
       var input = card.querySelector('.fecha-input');
       if (input) {
+        // (11-dic-2026) Chrome de escritorio solo abre el calendario si se toca el iconito, que aquí
+        // está invisible. showPicker() lo abre con un toque en cualquier parte del botón.
+        input.addEventListener('click', function (ev) {
+          // en el celular el toque ya abre el calendario nativo: no se toca
+          if (typeof input.showPicker !== 'function' || (window.matchMedia && matchMedia('(pointer: coarse)').matches)) return;
+          try { ev.preventDefault(); input.showPicker(); } catch (er) { /* sin permiso: queda lo normal */ }
+        });
         input.addEventListener('change', function () {
           flipReubicar(function () { upsert(id, { fecha: input.value || null }); });
         });
